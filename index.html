@@ -177,7 +177,7 @@
   }
   #photoMsg { font-size: 12px; min-height: 14px; text-align: center; }
   /* ---- Хөдөлдөг хөгжмийн нот ---- */
-  #notes { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+  #notes { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; pointer-events: none; z-index: 0; }
   #notes span {
     position: absolute; bottom: -60px; color: var(--note); font-weight: 700;
     animation: floatUp linear infinite; will-change: transform, opacity;
@@ -390,16 +390,16 @@
     box-shadow: 0 4px 12px rgba(43,34,80,.18);
   }
   #chatBadge { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; border-radius: 10px; padding: 0 5px; background: var(--pink); color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; display: none; }
-  #chatPanel { display: none; position: fixed; inset: 0; z-index: 70; background: rgba(18,14,38,.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); align-items: flex-start; justify-content: center; overflow-y: auto; padding: max(12px, env(safe-area-inset-top)) 12px 12px; }
+  #chatPanel { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 70; background: rgba(18,14,38,.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); align-items: flex-start; justify-content: center; overflow-y: auto; padding: max(12px, env(safe-area-inset-top)) 12px 12px; }
   #chatPanel.open { display: flex; }
   #chatPanel .sheet { width: min(100%, 520px); margin: 56px auto 0; }
   .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .sheet-head h2 { margin: 0 !important; }
   .sheet-head button { padding: 6px 14px; }
-  #chatPanel #chatBox { height: calc(100dvh - 300px); min-height: 240px; }
+  #chatPanel #chatBox { height: calc(100vh - 300px); height: calc(100dvh - 300px); min-height: 240px; }
 
   /* ---- Piano Tiles тоглоом ---- */
-  #gameModal { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(18,14,38,.7); align-items: center; justify-content: center; padding: 10px; overflow-y: auto; }
+  #gameModal { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 90; background: rgba(18,14,38,.7); align-items: center; justify-content: center; padding: 10px; overflow-y: auto; }
   #gameModal.open { display: flex; }
   .gm-card { width: min(100%, 420px); background: var(--card); color: var(--ink); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; margin: auto; }
   .gm-head { display: flex; justify-content: space-between; align-items: center; }
@@ -435,7 +435,7 @@
   .bankbtns small { opacity: .7; }
 
   /* ---- Данс/утасны попап (банкны апп шиг) ---- */
-  #bankModal { display: none; position: fixed; inset: 0; z-index: 80; background: rgba(18,14,38,.6); align-items: flex-end; justify-content: center; padding: 12px; }
+  #bankModal { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 80; background: rgba(18,14,38,.6); align-items: flex-end; justify-content: center; padding: 12px; }
   #bankModal.open { display: flex; }
   .bm-card { width: min(100%, 420px); background: var(--card); color: var(--ink); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 12px; position: relative; animation: bmUp .25s ease; }
   @keyframes bmUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -465,7 +465,7 @@
   /* ---- Нээгдэх дэлгэц (splash) ---- */
   #splash {
     position: fixed;
-    inset: 0;
+    top: 0; right: 0; bottom: 0; left: 0;
     z-index: 99;
     display: flex;
     align-items: center;
@@ -750,6 +750,7 @@
       <div class="sheet-head"><h2>💬 Чат</h2><button id="chatClose" class="ghost" type="button" aria-label="Хаах">✕</button></div>
 
       <div id="chatListView">
+        <div id="parentChatBox" class="list"></div>
         <button id="newChatBtn" class="ghost" type="button" style="display:none;width:100%">＋ Шинэ нууц чат үүсгэх</button>
         <form id="newChatForm" autocomplete="off" style="display:none">
           <label for="newChatName">Чатын нэр</label>
@@ -1085,6 +1086,7 @@
   // Нэвтэрсний дараа дахин дуугаргана; чатын мэдэгдлийн "дингдэнг" мөн эндээс авна
   window.adagio = {
     welcome() { if (Date.now() - lastWelcome < 4000) return; welcomed = false; welcome(); },
+    unlock() { audio(); },
     note(m) {
       const a = audio();
       const v = pianoVoice(a, 440 * Math.pow(2, (m - 69) / 12));
@@ -1544,7 +1546,7 @@ function watchLock(user, role, profile) {
 
 // ---- Чат: нууц бүлгүүд (админ/багш үүсгэнэ, зөвхөн гишүүд харна) ----
 let chatsUnsub = null, msgsUnsub = null, chatUser = null, chatProfile = null, chatRole = null;
-let chatMap = {}, openChatId = null, chatsFirst = true, usersCache = null;
+let chatMap = {}, openChatId = null, chatsFirst = true, usersCache = null, pendingOpen = null;
 
 const seenKey = () => "adagio_seen_" + (chatUser ? chatUser.uid : "");
 function getSeen() { try { return JSON.parse(localStorage.getItem(seenKey()) || "{}"); } catch (_) { return {}; } }
@@ -1592,7 +1594,8 @@ function notifyNew(id, title, body) {
 function stopChat() {
   if (chatsUnsub) { chatsUnsub(); chatsUnsub = null; }
   if (msgsUnsub) { msgsUnsub(); msgsUnsub = null; }
-  chatMap = {}; openChatId = null; usersCache = null;
+  chatMap = {}; openChatId = null; usersCache = null; pendingOpen = null;
+  $("parentChatBox").textContent = "";
   document.title = "Adagio Piano School";
   $("toast").classList.remove("show");
   $("chatFab").style.display = "none";
@@ -1611,6 +1614,7 @@ function initChat(user, profile, role) {
   $("newChatForm").style.display = "none";
   showChatList();
   chatsFirst = true;
+  if (role === "parent") buildParentChatButtons(user, profile);
   const base = collection(db, "chats");
   const q = role === "admin" ? base : query(base, where("members", "array-contains", user.uid));
   chatsUnsub = onSnapshot(q, snap => {
@@ -1634,6 +1638,7 @@ function initChat(user, profile, role) {
     chatsFirst = false;
     renderChatList();
     updateBadge();
+    if (pendingOpen && chatMap[pendingOpen]) { const pid = pendingOpen; pendingOpen = null; openChat(pid); }
   }, err => {
     console.error(err);
     const m = $("chatListMsg");
@@ -1642,6 +1647,44 @@ function initChat(user, profile, role) {
       ? "Чатын эрх олгогдоогүй байна (Firestore Rules-д chats хэсгийг нэмж Publish хийнэ үү)."
       : "Чат ачаалахад алдаа гарлаа.";
   });
+}
+
+// Эцэг эх: хүүхдийнхээ багшид шууд бичих (1:1 нууц чат)
+async function buildParentChatButtons(user, profile) {
+  const box = $("parentChatBox");
+  box.textContent = "";
+  try {
+    const snap = await getDocs(query(collection(db, "users"), where("parentId", "==", user.uid)));
+    const ts = {};
+    snap.forEach(d => { const u = d.data(); if (u.teacherId) ts[u.teacherId] = u.teacherName || "Багш"; });
+    const ids = Object.keys(ts);
+    if (!ids.length) { box.append(el("p", "hint", "Хүүхдэд багш тохируулагдаагүй тул багшид бичиж чадахгүй байна.")); return; }
+    ids.forEach(tid => {
+      const b = el("button", null, "✉ " + ts[tid] + " багшид бичих");
+      b.type = "button";
+      b.addEventListener("click", () => startTeacherChat(user, profile, tid, ts[tid]));
+      box.append(b);
+    });
+  } catch (err) { console.error(err); }
+}
+async function startTeacherChat(user, profile, tid, tname) {
+  const id = "dm_" + user.uid + "_" + tid;
+  if (chatMap[id]) { openChat(id); return; }
+  pendingOpen = id;
+  try {
+    await setDoc(doc(db, "chats", id), {
+      name: ((profile.name || "Эцэг эх") + " ↔ " + tname).slice(0, 60),
+      members: [user.uid, tid],
+      createdBy: user.uid,
+      createdAt: serverTimestamp()
+    });
+  } catch (err) {
+    console.error(err);
+    pendingOpen = null;
+    const m = $("chatListMsg");
+    m.className = "msg err";
+    m.textContent = err.code === "permission-denied" ? "Чат нээх эрх алга (Rules шинэчилнэ үү)." : "Чат нээж чадсангүй.";
+  }
 }
 
 function renderChatList() {
@@ -2858,17 +2901,23 @@ window.addEventListener("keydown", e => {
   const i = { d: 0, f: 1, j: 2, k: 3 }[e.key.toLowerCase()];
   if (i !== undefined && !e.repeat && G && !G.over) { e.preventDefault(); gameTap(i); }
 }, true);
-$("gmStart").addEventListener("click", gameStart);
+$("gmStart").addEventListener("click", () => { try { window.adagio.unlock(); } catch (_) {} gameStart(); });
 $("gmAgain").addEventListener("click", gameStart);
 function gameMenu() { gameStop(); $("gmPlay").style.display = "none"; $("gmMenu").style.display = ""; updateSongInfo(); }
 $("gmMenuBtn").addEventListener("click", gameMenu);
 $("gmClose").addEventListener("click", () => { gameStop(); $("gameModal").classList.remove("open"); });
 $("gameBtn").addEventListener("click", async () => {
-  $("gameModal").classList.add("open");
-  gameMenu();
-  $("gmAddBox").style.display = canEditSongs() ? "" : "none";
-  fillSongSelect();
-  await loadSongs();
+  try {
+    $("gameModal").classList.add("open");
+    try { window.adagio.unlock(); } catch (_) {}
+    gameMenu();
+    $("gmAddBox").style.display = canEditSongs() ? "" : "none";
+    fillSongSelect();
+    await loadSongs();
+  } catch (err) {
+    console.error(err);
+    alert("Тоглоом нээхэд алдаа: " + (err && err.message ? err.message : err));
+  }
 });
 
 $("gmForm").addEventListener("submit", async e => {
