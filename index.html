@@ -398,6 +398,20 @@
   .sheet-head button { padding: 6px 14px; }
   #chatPanel #chatBox { height: calc(100dvh - 300px); min-height: 240px; }
 
+  /* ---- Дэвсгэр хөгжим ---- */
+  #musicFab {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); right: 120px; z-index: 50;
+    width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1;
+    background: var(--card); color: var(--ink); border: 2px solid var(--line);
+    box-shadow: 0 4px 12px rgba(43,34,80,.18);
+  }
+  #musicPanel { display: none; position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 54px); right: 12px; width: min(92vw, 320px); z-index: 60; gap: 10px; }
+  #musicPanel.open { display: flex; }
+  #musicPanel h2 { font-size: 17px; margin: 0; }
+  #musList .pk { padding: 6px 0; }
+  .bankbtns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; align-items: center; }
+  .bankbtns small { opacity: .7; }
+
   /* ---- Данс/утасны попап (банкны апп шиг) ---- */
   #bankModal { display: none; position: fixed; inset: 0; z-index: 80; background: rgba(18,14,38,.6); align-items: flex-end; justify-content: center; padding: 12px; }
   #bankModal.open { display: flex; }
@@ -473,7 +487,7 @@
     <div class="bm-card">
       <button id="bmClose" class="bm-x" type="button" aria-label="Хаах">✕</button>
       <div class="bm-title" id="bmTitle"></div>
-      <div class="bm-bank"><small id="bmBankName"></small><div class="bm-acc" id="bmAcc"></div><small id="bmHolder"></small></div>
+      <div class="bm-bank" id="bmBankCard"><small id="bmBankName"></small><div class="bm-acc" id="bmAcc"></div><small id="bmHolder"></small></div>
       <button id="bmCopy" type="button">📋 Дансны дугаар хуулах</button>
       <div class="bm-phone" id="bmPhoneRow"><span>📞</span><b id="bmPhone"></b><a id="bmCall" class="callbtn" href="#">Залгах</a><button id="bmCopyPhone" class="ghost" type="button">Хуулах</button></div>
       <div id="bmMsg" class="msg"></div>
@@ -548,6 +562,15 @@
         <input id="photoInput" type="file" accept="image/*" style="display:none">
       </div>
       <button id="logoutBtn" class="ghost" type="button">Гарах</button>
+    </div>
+
+    <button id="musicFab" type="button" aria-label="Дэвсгэр хөгжим">🎵</button>
+    <div id="musicPanel" class="card">
+      <h2>🎵 Дэвсгэр хөгжим</h2>
+      <div id="musList"></div>
+      <button id="musToggle" type="button">▶ Тоглуулах</button>
+      <div><label for="musVol">Дууны хэмжээ</label><input id="musVol" type="range" min="0" max="100" value="50"></div>
+      <div id="musMsg" class="msg err"></div>
     </div>
 
     <div id="photoMsg"></div>
@@ -800,7 +823,7 @@
 
   const PARTIALS = [1, 0.62, 0.42, 0.3, 0.2, 0.14, 0.1, 0.07, 0.05, 0.035];
 
-  function pianoVoice(a, f) {
+  function pianoVoice(a, f, gainMul) {
     const now = a.currentTime;
     const out = a.createGain();
     const filt = a.createBiquadFilter();
@@ -812,7 +835,7 @@
     out.connect(master);
     out.connect(reverbSend);
 
-    const vel = 0.9 + Math.random() * 0.2;
+    const vel = (0.9 + Math.random() * 0.2) * (gainMul || 1);
     const tail = Math.max(2.4, 4.4 - Math.log2(f / 261.63) * 1.0);
     const n = Math.max(1, Math.min(f < 300 ? 10 : 8, Math.floor(12000 / f)));
     const oscs = [];
@@ -1025,6 +1048,114 @@
       });
     }
   };
+  // ---- Дэвсгэр хөгжим: өөрийн тайван төгөлдөр хуурын ая + music/ хавтсанд оруулсан mp3 ----
+  const TRACKS = [
+    { id: "ambient", name: "🎹 Тайван төгөлдөр (өөрийн ая)" },
+    { id: "kiss", name: "Yiruma — Kiss the Rain", src: "music/kiss-the-rain.mp3" },
+    { id: "river", name: "Yiruma — River Flows in You", src: "music/river-flows-in-you.mp3" }
+  ];
+  const mus = { track: "ambient", vol: 0.5, on: true };
+  try { Object.assign(mus, JSON.parse(localStorage.getItem("adagio_music") || "{}")); } catch (e) {}
+  const saveMus = () => { try { localStorage.setItem("adagio_music", JSON.stringify(mus)); } catch (e) {} };
+  let musPlaying = false, musAudio = null, musTimer = null, musDelay = null, musStepN = 0, badTrack = null;
+  // D A Bm F#m G D G A (тогтмол найрлага), хөвч бүр 8 алхам
+  const CH = [[50, 57, 62, 66], [45, 57, 61, 64], [47, 54, 59, 62], [42, 54, 57, 61],
+              [43, 55, 59, 62], [50, 57, 62, 66], [43, 55, 59, 62], [45, 57, 61, 64]];
+  const PAT = [0, 1, 2, 3, 2, 1, 2, 3];
+  function ambientStep() {
+    const a = audio();
+    const chord = CH[Math.floor(musStepN / 8) % CH.length], k = musStepN % 8;
+    const mul = Math.max(0.05, mus.vol) * 0.9;
+    const notes = [chord[PAT[k]]];
+    if (k === 0 || k === 4) notes.push(chord[0] - 12);
+    notes.forEach((m, i) => {
+      const v = pianoVoice(a, 440 * Math.pow(2, (m - 69) / 12), i ? mul * 0.8 : mul);
+      setTimeout(() => v.release(), 1900);
+    });
+    musStepN++;
+  }
+  const musEl = id => document.getElementById(id);
+  function musMsg(t) { musEl("musMsg").textContent = t || ""; }
+  function paintMus() {
+    musEl("musToggle").textContent = musPlaying ? "⏸ Зогсоох" : "▶ Тоглуулах";
+    musEl("musicFab").style.opacity = musPlaying ? "1" : ".75";
+  }
+  function musStop(userOff) {
+    musPlaying = false;
+    clearTimeout(musDelay); musDelay = null;
+    clearInterval(musTimer); musTimer = null;
+    if (musAudio) { try { musAudio.pause(); } catch (e) {} musAudio = null; }
+    if (userOff) { mus.on = false; saveMus(); }
+    paintMus();
+  }
+  function musPlay(delay) {
+    musStop(false);
+    const t = TRACKS.find(x => x.id === mus.track) || TRACKS[0];
+    musPlaying = true; mus.on = true; saveMus(); musMsg(""); paintMus();
+    const go = () => {
+      musDelay = null;
+      if (!musPlaying) return;
+      if (t.src) {
+        const au = new Audio(t.src);
+        au.loop = true; au.volume = mus.vol;
+        au.addEventListener("error", () => {
+          if (musAudio !== au) return;
+          badTrack = t.id; musStop(false);
+          musMsg("Файл олдсонгүй: " + t.src + " — GitHub дээрх music хавтсанд оруулна уу.");
+        });
+        musAudio = au;
+        au.play().catch(err => { if (musAudio === au && err && err.name !== "AbortError") { musStop(false); } });
+      } else {
+        musStepN = 0; ambientStep();
+        musTimer = setInterval(ambientStep, 520);
+      }
+    };
+    if (delay) musDelay = setTimeout(go, delay); else go();
+  }
+  function musTry() {
+    if (!mus.on || musPlaying || badTrack === mus.track) return;
+    if (!document.getElementById("appView").classList.contains("show")) return;
+    musPlay(0);
+  }
+  window.addEventListener("pointerdown", e => {
+    if (e.target && e.target.closest && e.target.closest("#musicPanel, #musicFab")) return;
+    musTry();
+  }, true);
+  window.adagioMusic = {
+    autostart() { if (mus.on && !musPlaying && badTrack !== mus.track) musPlay(2600); },
+    stop() { musStop(false); }
+  };
+  (function initMusicUi() {
+    const list = musEl("musList");
+    TRACKS.forEach(t => {
+      const lab = document.createElement("label");
+      lab.className = "chk pk";
+      const r = document.createElement("input");
+      r.type = "radio"; r.name = "mus"; r.value = t.id; r.checked = mus.track === t.id;
+      r.addEventListener("change", () => {
+        mus.track = t.id; badTrack = null; saveMus(); musMsg("");
+        if (musPlaying || mus.on) musPlay(0);
+      });
+      lab.append(r, document.createTextNode(" " + t.name));
+      list.append(lab);
+    });
+    const vol = musEl("musVol");
+    vol.value = Math.round(mus.vol * 100);
+    vol.addEventListener("input", () => {
+      mus.vol = vol.value / 100; saveMus();
+      if (musAudio) musAudio.volume = mus.vol;
+    });
+    musEl("musToggle").addEventListener("click", () => {
+      if (musPlaying) musStop(true); else { badTrack = null; musPlay(0); }
+    });
+    const panel = musEl("musicPanel"), fab = musEl("musicFab");
+    fab.addEventListener("click", () => panel.classList.toggle("open"));
+    document.addEventListener("pointerdown", e => {
+      if (panel.classList.contains("open") && !panel.contains(e.target) && !fab.contains(e.target)) panel.classList.remove("open");
+    });
+    paintMus();
+  })();
+
   // Эхлээд өөрөө дуугаргахыг оролдоно. Хөтөч хориглосон бол анхны товшилтоор дуугарна.
   try {
     audio();
@@ -1159,6 +1290,7 @@ $("loginForm").addEventListener("submit", async e => {
     try { await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence); } catch (_) {}
     await signInWithEmailAndPassword(auth, email, pass);
     try { window.adagio && window.adagio.welcome(); } catch (_) {}
+    try { window.adagioMusic && window.adagioMusic.autostart(); } catch (_) {}
     try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (_) {}
     try {
       if (remember) { localStorage.setItem("adagio_email", email); localStorage.setItem("adagio_remember", "1"); }
@@ -1266,6 +1398,7 @@ onAuthStateChanged(auth, async user => {
   if (signingUp) return;
   if (!user) {
     stopChat();
+    try { window.adagioMusic && window.adagioMusic.stop(); $("musicPanel").classList.remove("open"); } catch (_) {}
     if (noticesUnsub) { noticesUnsub(); noticesUnsub = null; }
     if (lockUnsub) { lockUnsub(); lockUnsub = null; }
     clearTimeout(lockTimer);
@@ -1331,15 +1464,19 @@ function watchLock(user, role, profile) {
   const until = role === "student" && profile ? Number(profile.lockedUntil || 0) : 0;
   const locked = until > Date.now();
   $("lockedCard").style.display = locked ? "" : "none";
+  $("musicFab").style.display = locked ? "none" : "";
   if (locked) {
     ["teacherPanel", "bankPanel", "lessonPanel", "studentLessonPanel", "studentPanel", "parentPanel", "adminPanel"]
       .forEach(id => { $(id).style.display = "none"; });
     $("pianoZone").style.display = "none";
     $("noRole").style.display = "none";
+    try { window.adagioMusic && window.adagioMusic.stop(); } catch (_) {}
+    $("musicFab").style.display = "none";
+    $("musicPanel").classList.remove("open");
     stopChat();
     $("lockedTxt").textContent = until >= FOREVER
-      ? "Эцэг эх чинь эрхийг чинь түр хаасан байна. Тэд нээх хүртэл хүлээнэ үү."
-      : "Эцэг эх чинь эрхийг чинь " + new Date(until).toLocaleString("mn-MN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " хүртэл хаасан байна.";
+      ? "Админ таны эрхийг түр хаасан байна. Нээх хүртэл хүлээнэ үү."
+      : "Админ таны эрхийг " + new Date(until).toLocaleString("mn-MN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " хүртэл хаасан байна.";
     lockTimer = setTimeout(() => location.reload(), Math.min(until - Date.now(), 2e9) + 500);
   }
   if (role === "student") {
@@ -1748,14 +1885,17 @@ async function copyText(txt, btn, doneLabel) {
 }
 
 let bmData = null;
-function openBankModal(b, tname) {
+function openBankModal(b, tname, mode) {
   bmData = b;
-  $("bmTitle").textContent = (tname ? tname + " багшийн" : "Багшийн") + " төлбөрийн данс";
+  const phoneMode = mode === "phone";
+  $("bmBankCard").style.display = phoneMode ? "none" : "";
+  $("bmCopy").style.display = phoneMode ? "none" : "";
+  $("bmTitle").textContent = (tname ? tname + " багшийн " : "Багшийн ") + (phoneMode ? "утасны дугаар" : "төлбөрийн данс");
   $("bmBankName").textContent = b.bankName || "";
   $("bmAcc").textContent = b.account || "";
   $("bmHolder").textContent = b.holder || "";
   const ph = (b.phone || "").trim();
-  $("bmPhoneRow").style.display = ph ? "" : "none";
+  $("bmPhoneRow").style.display = ph && phoneMode ? "" : "none";
   $("bmPhone").textContent = ph;
   $("bmCall").href = "tel:" + ph.replace(/[^0-9+]/g, "");
   $("bankModal").classList.add("open");
@@ -1769,10 +1909,20 @@ function bankLine(b, failed, tname) {
   const box = el("div", "bankline");
   if (failed) { box.textContent = "Данс: уншиж чадсангүй (Rules шинэчлэгдсэн эсэхийг админ шалгана уу)"; return box; }
   if (!b) { box.textContent = "Данс: багш оруулаагүй байна"; return box; }
-  const btn = el("button", "ghost copy bankbtn", "💳 Данс, утас харах ›");
-  btn.type = "button";
-  btn.addEventListener("click", () => openBankModal(b, tname));
-  box.append(btn);
+  const row = el("div", "bankbtns");
+  const b1 = el("button", "ghost copy", "💳 Данс харах ›");
+  b1.type = "button";
+  b1.addEventListener("click", () => openBankModal(b, tname, "bank"));
+  row.append(b1);
+  if ((b.phone || "").trim()) {
+    const b2 = el("button", "ghost copy", "📞 Утас харах ›");
+    b2.type = "button";
+    b2.addEventListener("click", () => openBankModal(b, tname, "phone"));
+    row.append(b2);
+  } else {
+    row.append(el("small", null, "Утас: оруулаагүй"));
+  }
+  box.append(row);
   return box;
 }
 
@@ -2241,9 +2391,9 @@ function renderStudentHome(p) {
   }
 }
 
-// ---- Эцэг эх: сурагчийн эрхийг түр хаах ----
+// ---- Админ: сурагчийн эрхийг түр хаах ----
 const FOREVER = 4102444800000;
-function lockControls(kid, parentUid) {
+function lockControls(kid, onDone) {
   const box = el("div", "lockrow");
   const until = Number(kid.lockedUntil || 0);
   const locked = until > Date.now();
@@ -2254,7 +2404,7 @@ function lockControls(kid, parentUid) {
   const set = async v => {
     try {
       await updateDoc(doc(db, "users", kid.id), { lockedUntil: v });
-      loadParentHome(parentUid);
+      if (onDone) onDone();
     } catch (err) { console.error(err); st.textContent = "Хадгалж чадсангүй (Rules шалгана уу)."; }
   };
   if (locked) {
@@ -2362,7 +2512,7 @@ async function loadParentHome(uid) {
       left.append(t3);
       it.append(left);
       it.classList.add("wrap");
-      it.append(lockControls(r, uid));
+      if (Number(r.lockedUntil || 0) > Date.now()) it.append(el("small", null, "🔒 Админ сурагчийн эрхийг түр хаасан байна"));
       const holder = el("div", "full");
       it.append(holder);
       lessonWidget(holder, r, false);
@@ -2468,6 +2618,7 @@ async function loadUsers() {
         pWrap.append(pSel);
         box.append(tWrap, pWrap, st);
         row.append(box);
+        row.append(lockControls(u, loadUsers));
       }
 
       // Устгах: Firestore профайлыг устгаж эрхийг хаана
