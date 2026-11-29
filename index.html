@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#7C5CFF">
+<meta name="theme-color" content="#0c0c0c">
 <meta name="description" content="Хүүхдэд зориулсан пиано тоглох дасгалын апп">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,6 +13,9 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Adagio Piano School</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #F4F0FF;
@@ -461,6 +464,102 @@
   .addkids { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
   .addkids .pick { max-height: 200px; }
   .rmkid { padding: 4px 12px; font-size: 12px; margin-left: auto; color: #D63031; border-color: #D63031; }
+
+  /* =====================================================================
+     PIANO.MN маягийн загвар: хар + алт, цөцгийн дэвсгэр, serif гарчиг
+     ===================================================================== */
+  :root {
+    --bg: #F1E7D8;
+    --ink: #17130C;
+    --card: #FBF6EC;
+    --soft: #EFE3CF;
+    --line: #DCCBAE;
+    --g1: #E8D8BC;
+    --g2: #F6EEDF;
+    --note: rgba(120,92,52,.26);
+    --accent: #6F5632;
+    --pink: #CDB07C;
+    --bar: #111111;
+    --bar-ink: #F4EBD3;
+    --gold-1: #EBDABB;
+    --gold-2: #CDB07C;
+    --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+    --script: "Marck Script", "Brush Script MT", cursive;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0B0B0C;
+    --ink: #F4EBD3;
+    --card: #1B1D23;
+    --soft: #262932;
+    --line: #3A352B;
+    --g1: #1A1610;
+    --g2: #0F0E0C;
+    --note: rgba(222,200,160,.24);
+    --accent: #E4D2AC;
+    --pink: #BFA274;
+    --bar: #16171B;
+    --bar-ink: #F4EBD3;
+  }
+  .card h2, .home h2, .sheet-head h2, .gm-head b, #musicPanel h2 { font-family: var(--serif); font-weight: 700; letter-spacing: .2px; }
+  .home h2 { display: flex; align-items: center; gap: 12px; }
+  .home h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--accent), transparent); opacity: .7; }
+  .card { border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 24px rgba(60,46,24,.10); }
+  :root[data-theme="dark"] .card { box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+  input, select, textarea { border-width: 1px; border-radius: 10px; }
+  input:focus, select:focus { box-shadow: 0 0 0 3px rgba(205,176,124,.35); }
+
+  button {
+    background: linear-gradient(180deg, var(--gold-1), var(--gold-2));
+    color: #1B1408; border-radius: 10px;
+    box-shadow: 0 6px 14px rgba(110,84,44,.28);
+    letter-spacing: .2px;
+  }
+  button.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); box-shadow: none; }
+  .tag { color: #1B1408; background: linear-gradient(180deg, var(--gold-1), var(--gold-2)); border-radius: 6px; letter-spacing: .6px; text-transform: uppercase; font-size: 11px; }
+  .tag.soft { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+  .tabs button { border-width: 1.5px; }
+  .tabs button.on, .bub.me { color: #1B1408; background: linear-gradient(180deg, var(--gold-1), var(--gold-2)); }
+  .avatar { color: #1B1408; background: linear-gradient(135deg, var(--gold-1), var(--gold-2)); }
+  .cell.done { background: #2E9E63; border-color: #2E9E63; }
+
+  /* Дээд мөр: хар */
+  .topbar { background: var(--bar); color: var(--bar-ink); border-radius: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.28); border: 1px solid rgba(205,176,124,.35); }
+  .topbar .who { font-family: var(--serif); color: var(--bar-ink); }
+  .topbar .role { color: #1B1408; background: linear-gradient(180deg, var(--gold-1), var(--gold-2)); border-radius: 6px; text-transform: uppercase; letter-spacing: .6px; font-size: 11px; }
+  .topbar button.ghost { color: var(--bar-ink); border-color: rgba(244,235,211,.7); }
+  .topbar small, .topbar .sub { color: rgba(244,235,211,.75); }
+
+  /* Нэвтрэх хэсгийн hero: хар дэвсгэр, цагаан лого, гар бичмэл уриа */
+  .brand {
+    width: min(100%, 380px); padding: 24px 22px 20px; border-radius: 18px;
+    background: radial-gradient(ellipse at 85% 10%, rgba(205,176,124,.32), transparent 62%), #0C0C0C;
+    border: 1px solid rgba(205,176,124,.35);
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  .brand img { filter: brightness(0) invert(1); }
+  .brand small {
+    background: none; -webkit-background-clip: border-box; background-clip: border-box;
+    -webkit-text-fill-color: currentColor; color: #F6EBD0;
+    font-family: var(--script); font-style: normal; font-weight: 400;
+    font-size: 27px; line-height: 1.22; letter-spacing: 0; margin-top: 10px;
+    text-shadow: 0 2px 14px rgba(0,0,0,.6);
+  }
+  .brand::after { content: ""; width: 72%; height: 1px; margin-top: 12px; background: linear-gradient(90deg, transparent, #CDB07C, transparent); }
+
+  /* Төгөлдөр хуур: хар модон хүрээ, алтан өнгөлгөө */
+  .piano { background: linear-gradient(180deg, #2C241A, #0E0C08); box-shadow: 0 14px 34px rgba(0,0,0,.4), inset 0 0 0 1px rgba(205,176,124,.5); }
+  .white { background: linear-gradient(180deg, #FFFCF2, #F3EAD3); border-color: #D8CBA6; color: #2a2112; }
+  .white .dot { border-top-color: #CDB07C; }
+  .white.on { background: linear-gradient(180deg, #EEDDBC, #CDB07C); color: #1B1408; }
+  .black { background: linear-gradient(180deg, #2A251B, #0A0906); }
+  .black.on { background: #CDB07C; }
+  #now { font-family: var(--serif); }
+
+  #appView { padding-top: 50px; }
+  #chatBadge { background: #B8332B; color: #fff; }
+  .chatitem .dot { color: #B8332B; }
+  #toast { border-width: 1px; border-color: var(--accent); }
+  .notice { border-radius: 12px; }
 
   /* ---- Нээгдэх дэлгэц (splash) ---- */
   #splash {
