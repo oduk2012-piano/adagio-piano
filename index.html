@@ -459,11 +459,11 @@
 
   /* ---- Доод цэс (банкны апп шиг) ---- */
   .topbar .me { display: none; }
-  .topbar { justify-content: center; position: relative; min-height: 96px; }
-  #bellBtn { position: absolute !important; right: 12px; top: 8px; }
-  #hdLogo { height: 64px; max-width: 70vw; }
-  .hdbrand { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .hdbrand small { font-family: var(--script, cursive); font-size: 15px; color: var(--gold-1, #E8CE8E); text-align: center; line-height: 1.1; max-width: 60vw; }
+  .topbar { justify-content: space-between; position: relative; min-height: 0; flex-wrap: nowrap; padding: 8px 12px; }
+  #bellBtn { position: relative !important; flex: 0 0 auto; }
+  #hdLogo { height: 46px; max-width: 34vw; flex: 0 0 auto; }
+  .hdbrand { display: flex; flex-direction: row; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+  .hdbrand small { font-family: var(--script, cursive); font-size: 15px; color: var(--gold-1, #E8CE8E); text-align: left; line-height: 1.1; flex: 1; min-width: 0; }
   #kidsRow { display: none !important; }
   .cttrack { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; gap: 0; }
   .ctpage { flex: 0 0 100%; scroll-snap-align: start; min-width: 0; }
