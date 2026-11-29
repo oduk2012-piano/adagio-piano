@@ -365,6 +365,22 @@
   #chatForm input { flex: 1; }
   #chatForm button { padding: 10px 18px; }
 
+  .chat-head { display: flex; justify-content: space-between; gap: 8px; }
+  .chat-head button { padding: 7px 14px; font-size: 13px; }
+  button.danger { color: #D63031; border-color: #D63031; }
+  .chat-title { display: flex; flex-direction: column; gap: 2px; }
+  .chat-title small { opacity: .65; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+  .quick button { padding: 5px 12px; font-size: 12px; }
+  .pick { max-height: 230px; overflow-y: auto; border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; background: var(--soft); font-size: 14px; }
+  .pick .ph { font-weight: 700; margin: 8px 0 2px; color: var(--accent); font-size: 13px; }
+  .pick .pk { padding: 5px 0; }
+  .chatitem { cursor: pointer; position: relative; }
+  .chatitem .dot { color: var(--pink); font-size: 18px; }
+  #toast { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translate(-50%, -220%); opacity: 0; pointer-events: none; z-index: 50; width: min(92vw, 380px); background: var(--card); color: var(--ink); border: 2px solid var(--accent); border-radius: 16px; padding: 10px 14px; box-shadow: 0 10px 28px rgba(43,34,80,.3); display: flex; flex-direction: column; gap: 2px; font-size: 14px; cursor: pointer; transition: transform .35s ease, opacity .35s ease; }
+  #toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  #toast span { opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
   /* ---- Нээгдэх дэлгэц (splash) ---- */
   #splash {
     position: fixed;
@@ -406,6 +422,7 @@
 <body>
   <div id="notes" aria-hidden="true"></div>
   <button id="themeBtn" type="button" aria-label="Өдөр / шөнийн горим">🌙</button>
+  <div id="toast" role="status"></div>
   <div id="splash" aria-hidden="true"><img src="logo-glow.png" alt=""></div>
 
   <!-- ===== НЭВТРЭХ ХУУДАС ===== -->
@@ -431,6 +448,37 @@
       <div id="loginMsg" class="msg err"></div>
       <button id="loginBtn" type="submit">Нэвтрэх</button>
       <button id="forgotBtn" class="ghost" type="button">Нууц үгээ мартсан уу?</button>
+      <button id="showSignupBtn" class="ghost" type="button">✨ Шинээр бүртгүүлэх (сурагч, эцэг эх)</button>
+    </form>
+
+    <form id="signupForm" class="card" autocomplete="on" style="display:none">
+      <h2>Бүртгүүлэх</h2>
+      <p class="sub" style="margin:0;text-align:center">Бүртгэлээ илгээсний дараа админ зөвшөөрөхөд нэвтэрч чадна.</p>
+      <div>
+        <label for="suName">Нэр</label>
+        <input id="suName" type="text" autocomplete="name" maxlength="80" required>
+      </div>
+      <div>
+        <label for="suRole">Та хэн бэ?</label>
+        <select id="suRole">
+          <option value="parent">Эцэг эх</option>
+          <option value="student">Сурагч</option>
+        </select>
+      </div>
+      <div>
+        <label for="suEmail">Имэйл</label>
+        <input id="suEmail" type="email" autocomplete="username" required>
+      </div>
+      <div>
+        <label for="suPass">Нууц үг (6+ тэмдэгт)</label>
+        <div class="pw">
+          <input id="suPass" type="password" autocomplete="new-password" minlength="6" required>
+          <button id="eyeBtn2" class="eye" type="button" aria-label="Нууц үг харах">👁</button>
+        </div>
+      </div>
+      <div id="suMsg" class="msg err"></div>
+      <button id="suBtn" type="submit">Бүртгэл илгээх</button>
+      <button id="suBack" class="ghost" type="button">← Нэвтрэх рүү буцах</button>
     </form>
   </div>
 
@@ -449,7 +497,7 @@
 
     <div id="noRole" class="card" style="display:none">
       <h2>Эрх тохируулагдаагүй</h2>
-      <p style="margin:0;text-align:center">Таны бүртгэл админаас эрх авах хүртэл хүлээнэ үү.</p>
+      <p id="noRoleTxt" style="margin:0;text-align:center">Таны бүртгэл админаас эрх авах хүртэл хүлээнэ үү.</p>
     </div>
 
     <!-- Багшид харагдана -->
@@ -556,16 +604,46 @@
       <div id="cleanupMsg" class="msg"></div>
     </div>
 
-    <!-- Чат: багш+эцэг эх, сурагчид -->
+    <!-- Чат: нууц бүлгүүд -->
     <div id="chatPanel" class="home card" style="display:none">
-      <h2>Чат</h2>
-      <div class="tabs" id="chatTabs"></div>
-      <div id="chatBox"></div>
-      <div id="chatMsg" class="msg"></div>
-      <form id="chatForm" autocomplete="off">
-        <input id="chatInput" type="text" maxlength="500" placeholder="Зурвас бичих..." required>
-        <button id="chatSend" type="submit">➤</button>
-      </form>
+      <h2>💬 Чат</h2>
+
+      <div id="chatListView">
+        <button id="newChatBtn" class="ghost" type="button" style="display:none;width:100%">＋ Шинэ нууц чат үүсгэх</button>
+        <form id="newChatForm" autocomplete="off" style="display:none">
+          <label for="newChatName">Чатын нэр</label>
+          <input id="newChatName" type="text" maxlength="60" placeholder="Жишээ: Б.Болдын хичээл, 3-р бүлэг" required>
+          <label style="margin-top:10px">Гишүүд сонгох</label>
+          <div class="quick">
+            <button type="button" class="ghost" data-pick="teacher">Бүх багш</button>
+            <button type="button" class="ghost" data-pick="parent">Бүх эцэг эх</button>
+            <button type="button" class="ghost" data-pick="student">Бүх сурагч</button>
+            <button type="button" class="ghost" data-pick="none">Арилгах</button>
+          </div>
+          <div id="memberPick" class="pick">Уншиж байна...</div>
+          <div id="newChatMsg" class="msg"></div>
+          <div class="row">
+            <button id="newChatSave" type="submit">Үүсгэх</button>
+            <button id="newChatCancel" class="ghost" type="button">Болих</button>
+          </div>
+        </form>
+        <div id="chatItems" class="list"></div>
+        <div id="chatListMsg" class="msg"></div>
+      </div>
+
+      <div id="chatRoomView" style="display:none">
+        <div class="chat-head">
+          <button id="chatBack" class="ghost" type="button">← Буцах</button>
+          <button id="chatDel" class="ghost danger" type="button" style="display:none">Чат устгах</button>
+        </div>
+        <div class="chat-title"><b id="chatTitle"></b><small id="chatMembers"></small></div>
+        <div id="chatBox"></div>
+        <div id="chatMsg" class="msg"></div>
+        <form id="chatForm" autocomplete="off">
+          <input id="chatInput" type="text" maxlength="500" placeholder="Зурвас бичих..." required>
+          <button id="chatSend" type="submit">➤</button>
+        </form>
+      </div>
     </div>
 
     <div id="pianoZone" style="display:contents">
@@ -848,10 +926,11 @@
   });
 
   // ---- Апп нээгдэхэд дуугарах угтах аялгуу (C-E-G-C-E арпеджио) ----
-  let welcomed = false;
+  let welcomed = false, lastWelcome = 0;
   function welcome() {
     if (welcomed) return;
     welcomed = true;
+    lastWelcome = Date.now();
     const a = audio();
     [60, 64, 67, 72, 76].forEach((m, i) => {
       setTimeout(() => {
@@ -860,6 +939,22 @@
       }, i * 230);
     });
   }
+  // Нэвтэрсний дараа дахин дуугаргана; чатын мэдэгдлийн "дингдэнг" мөн эндээс авна
+  window.adagio = {
+    welcome() { if (Date.now() - lastWelcome < 4000) return; welcomed = false; welcome(); },
+    chime() {
+      const a = audio();
+      [[880, 0], [1318.5, 0.14]].forEach(([f, t]) => {
+        const o = a.createOscillator(), g = a.createGain(), at = a.currentTime + t;
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(0.28, at + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.7);
+        o.connect(g); g.connect(master);
+        o.start(at); o.stop(at + 0.75);
+      });
+    }
+  };
   // Эхлээд өөрөө дуугаргахыг оролдоно. Хөтөч хориглосон бол анхны товшилтоор дуугарна.
   try {
     audio();
@@ -952,6 +1047,7 @@ const db = getFirestore(app);
 const ROLE_LABEL = { admin: "Админ", teacher: "Багш", student: "Сурагч", parent: "Эцэг эх" };
 
 const $ = id => document.getElementById(id);
+let signingUp = false;
 const loginView = $("loginView"), appView = $("appView");
 
 function show(view) {
@@ -992,6 +1088,8 @@ $("loginForm").addEventListener("submit", async e => {
     const remember = $("rememberMe").checked;
     try { await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence); } catch (_) {}
     await signInWithEmailAndPassword(auth, email, pass);
+    try { window.adagio && window.adagio.welcome(); } catch (_) {}
+    try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (_) {}
     try {
       if (remember) { localStorage.setItem("adagio_email", email); localStorage.setItem("adagio_remember", "1"); }
       else { localStorage.removeItem("adagio_email"); localStorage.setItem("adagio_remember", "0"); }
@@ -1022,6 +1120,56 @@ try {
   if (savedEmail) $("loginEmail").value = savedEmail;
 } catch (_) {}
 
+// ---- Өөрөө бүртгүүлэх (админ зөвшөөрнө) ----
+function showSignup(on) {
+  $("signupForm").style.display = on ? "" : "none";
+  $("loginForm").style.display = on ? "none" : "";
+}
+$("showSignupBtn").addEventListener("click", () => { $("suMsg").textContent = ""; showSignup(true); });
+$("suBack").addEventListener("click", () => showSignup(false));
+$("eyeBtn2").addEventListener("click", () => {
+  const p = $("suPass"), hidden = p.type === "password";
+  p.type = hidden ? "text" : "password";
+  $("eyeBtn2").textContent = hidden ? "🙈" : "👁";
+});
+$("signupForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const msg = $("suMsg"), btn = $("suBtn");
+  const name = $("suName").value.trim(), email = $("suEmail").value.trim();
+  const pass = $("suPass").value, role = $("suRole").value;
+  if (role !== "parent" && role !== "student") return;
+  msg.className = "msg err"; msg.textContent = "";
+  btn.disabled = true; btn.textContent = "Илгээж байна...";
+  signingUp = true;
+  let created = false;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    created = true;
+    await setDoc(doc(db, "users", cred.user.uid), {
+      name, email, role: "pending", requested: role, createdAt: serverTimestamp()
+    });
+    await signOut(auth);
+    signingUp = false;
+    $("signupForm").reset();
+    showSignup(false);
+    $("loginEmail").value = email;
+    const lm = $("loginMsg");
+    lm.className = "msg ok";
+    lm.textContent = "Бүртгэл илгээгдлээ ✔ Админ зөвшөөрсний дараа энэ имэйл, нууц үгээрээ нэвтэрнэ.";
+  } catch (err) {
+    console.error(err);
+    msg.className = "msg err";
+    if (created) {
+      try { await signOut(auth); } catch (_) {}
+      msg.textContent = "Бүртгэл үүссэн ч хүсэлт илгээж чадсангүй. Админд хэлнэ үү (Rules шалгах).";
+    } else {
+      msg.textContent = authError(err.code || "unknown");
+    }
+  }
+  signingUp = false;
+  btn.disabled = false; btn.textContent = "Бүртгэл илгээх";
+});
+
 // ---- Нууц үг сэргээх ----
 $("forgotBtn").addEventListener("click", async () => {
   const msg = $("loginMsg");
@@ -1045,6 +1193,7 @@ $("logoutBtn").addEventListener("click", () => signOut(auth));
 
 // ---- Нэвтэрсэн төлөв ----
 onAuthStateChanged(auth, async user => {
+  if (signingUp) return;
   if (!user) {
     stopChat();
     $("chatPanel").style.display = "none";
@@ -1067,7 +1216,12 @@ onAuthStateChanged(auth, async user => {
   show("app");
   myProfile = profile;
   paintMe();
-  const role = profile && profile.role;
+  const rawRole = profile && profile.role;
+  const pending = rawRole === "pending";
+  const role = pending ? null : rawRole;
+  $("noRoleTxt").textContent = pending
+    ? "Бүртгэл илгээгдсэн. Админ зөвшөөрөх хүртэл хүлээнэ үү — зөвшөөрсний дараа апп дахин нээгдэнэ."
+    : "Таны бүртгэл админаас эрх авах хүртэл хүлээнэ үү.";
   $("whoName").textContent = (profile && profile.name) || user.email;
   $("whoRole").textContent = ROLE_LABEL[role] || "—";
   $("whoRole").style.display = role ? "" : "none";
@@ -1094,59 +1248,161 @@ onAuthStateChanged(auth, async user => {
 });
 let refreshLists = () => {};
 
-// ---- Чат: "staff" = багш + эцэг эх (+админ), "kids" = сурагчид (+багш, админ) ----
-const ROOMS = {
-  staff: { label: "👨‍👩‍👧 Багш, эцэг эх", roles: ["admin", "teacher", "parent"] },
-  kids:  { label: "🎹 Сурагчид",        roles: ["admin", "teacher", "student"] }
-};
-let chatUnsub = null, chatRoom = null, chatUser = null, chatProfile = null, chatRole = null;
+// ---- Чат: нууц бүлгүүд (админ/багш үүсгэнэ, зөвхөн гишүүд харна) ----
+let chatsUnsub = null, msgsUnsub = null, chatUser = null, chatProfile = null, chatRole = null;
+let chatMap = {}, openChatId = null, chatsFirst = true, usersCache = null;
+
+const seenKey = () => "adagio_seen_" + (chatUser ? chatUser.uid : "");
+function getSeen() { try { return JSON.parse(localStorage.getItem(seenKey()) || "{}"); } catch (_) { return {}; } }
+function markSeen(id) { try { const s = getSeen(); s[id] = Date.now(); localStorage.setItem(seenKey(), JSON.stringify(s)); } catch (_) {} }
+const atMs = c => (c && c.last && c.last.at && c.last.at.toMillis) ? c.last.at.toMillis() : 0;
+const isMember = c => !!(chatUser && (c.members || []).includes(chatUser.uid));
+const isUnread = (id, c) => isMember(c) && c.last && c.last.uid !== chatUser.uid && atMs(c) > (getSeen()[id] || 0);
+
+function chime() { try { window.adagio && window.adagio.chime(); } catch (_) {} }
+
+function updateBadge() {
+  const n = Object.keys(chatMap).filter(id => isUnread(id, chatMap[id])).length;
+  document.title = (n ? "(" + n + ") " : "") + "Adagio Piano School";
+}
+
+function toast(title, body, id) {
+  const t = $("toast");
+  t.textContent = "";
+  t.append(el("b", null, title), el("span", null, body));
+  t.classList.add("show");
+  t.onclick = () => { t.classList.remove("show"); if (id) { $("chatPanel").scrollIntoView({ behavior: "smooth" }); openChat(id); } };
+  clearTimeout(toast.h);
+  toast.h = setTimeout(() => t.classList.remove("show"), 6000);
+}
+
+function notifyNew(id, title, body) {
+  if (openChatId === id && !document.hidden) { markSeen(id); chime(); return; }
+  toast(title, body, id);
+  chime();
+  try {
+    if (document.hidden && "Notification" in window && Notification.permission === "granted") {
+      new Notification(title, { body, icon: "icon-192.png" });
+    }
+  } catch (_) {}
+}
 
 function stopChat() {
-  if (chatUnsub) { chatUnsub(); chatUnsub = null; }
-  chatRoom = null;
+  if (chatsUnsub) { chatsUnsub(); chatsUnsub = null; }
+  if (msgsUnsub) { msgsUnsub(); msgsUnsub = null; }
+  chatMap = {}; openChatId = null; usersCache = null;
+  document.title = "Adagio Piano School";
+  $("toast").classList.remove("show");
 }
 
 function initChat(user, profile, role) {
   stopChat();
   chatUser = user; chatProfile = profile; chatRole = role;
-  const rooms = Object.keys(ROOMS).filter(k => ROOMS[k].roles.includes(role));
-  $("chatPanel").style.display = rooms.length && profile ? "" : "none";
-  if (!rooms.length || !profile) return;
-  const tabs = $("chatTabs");
-  tabs.textContent = "";
-  tabs.style.display = rooms.length > 1 ? "" : "none";
-  rooms.forEach(k => {
-    const b = el("button", "", ROOMS[k].label);
-    b.type = "button";
-    b.dataset.room = k;
-    b.addEventListener("click", () => openRoom(k));
-    tabs.append(b);
+  const ok = !!(profile && role);
+  $("chatPanel").style.display = ok ? "" : "none";
+  if (!ok) return;
+  const canCreate = role === "admin" || role === "teacher";
+  $("newChatBtn").style.display = canCreate ? "" : "none";
+  $("newChatForm").style.display = "none";
+  showChatList();
+  chatsFirst = true;
+  const base = collection(db, "chats");
+  const q = role === "admin" ? base : query(base, where("members", "array-contains", user.uid));
+  chatsUnsub = onSnapshot(q, snap => {
+    $("chatListMsg").textContent = "";
+    snap.docChanges().forEach(ch => {
+      const id = ch.doc.id, c = ch.doc.data();
+      if (ch.type === "removed") {
+        delete chatMap[id];
+        if (openChatId === id) showChatList();
+        return;
+      }
+      const prev = chatMap[id];
+      chatMap[id] = c;
+      if (chatsFirst || !isMember(c)) return;
+      if (ch.type === "added") {
+        if (c.createdBy !== user.uid) notifyNew(id, "Шинэ чат", c.name || "");
+      } else if (c.last && c.last.uid !== user.uid && atMs(c) > atMs(prev)) {
+        notifyNew(id, (c.name || "Чат") + " · " + (c.last.name || ""), c.last.text || "");
+      }
+    });
+    chatsFirst = false;
+    renderChatList();
+    updateBadge();
+  }, err => {
+    console.error(err);
+    const m = $("chatListMsg");
+    m.className = "msg err";
+    m.textContent = err.code === "permission-denied"
+      ? "Чатын эрх олгогдоогүй байна (Firestore Rules-д chats хэсгийг нэмж Publish хийнэ үү)."
+      : "Чат ачаалахад алдаа гарлаа.";
   });
-  openRoom(rooms[0]);
 }
 
-function openRoom(room) {
-  if (chatUnsub) { chatUnsub(); chatUnsub = null; }
-  chatRoom = room;
-  $("chatTabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.room === room));
-  $("chatPanel").querySelector("h2").textContent = "Чат — " + ROOMS[room].label;
+function renderChatList() {
+  const box = $("chatItems");
+  box.textContent = "";
+  const ids = Object.keys(chatMap).sort((a, b) => {
+    const ta = Math.max(atMs(chatMap[a]), chatMap[a].createdAt && chatMap[a].createdAt.toMillis ? chatMap[a].createdAt.toMillis() : 0);
+    const tb = Math.max(atMs(chatMap[b]), chatMap[b].createdAt && chatMap[b].createdAt.toMillis ? chatMap[b].createdAt.toMillis() : 0);
+    return tb - ta;
+  });
+  if (!ids.length) {
+    box.append(el("p", "hint", chatRole === "admin" || chatRole === "teacher"
+      ? "Чат байхгүй байна. «＋ Шинэ нууц чат үүсгэх» дээр дарна уу."
+      : "Танд чат байхгүй байна. Админ эсвэл багш таныг чатад нэмнэ."));
+    return;
+  }
+  ids.forEach(id => {
+    const c = chatMap[id];
+    const it = el("div", "item chatitem");
+    const left = el("div", "who2");
+    const t = el("div");
+    t.append(el("b", null, (isMember(c) ? "🔒 " : "👁 ") + (c.name || "Чат")));
+    t.append(el("small", null, c.last ? (c.last.name || "") + ": " + (c.last.text || "") : "Зурвас алга · " + (c.members || []).length + " гишүүн"));
+    left.append(t);
+    it.append(left);
+    if (isUnread(id, c)) it.append(el("span", "dot", "●"));
+    it.addEventListener("click", () => openChat(id));
+    box.append(it);
+  });
+}
+
+function showChatList() {
+  if (msgsUnsub) { msgsUnsub(); msgsUnsub = null; }
+  openChatId = null;
+  $("chatRoomView").style.display = "none";
+  $("chatListView").style.display = "";
+  renderChatList();
+}
+
+function openChat(id) {
+  const c = chatMap[id];
+  if (!c) return;
+  if (msgsUnsub) { msgsUnsub(); msgsUnsub = null; }
+  openChatId = id;
+  markSeen(id); updateBadge(); renderChatList();
+  $("chatListView").style.display = "none";
+  $("chatRoomView").style.display = "";
+  $("chatTitle").textContent = "🔒 " + (c.name || "Чат");
+  $("chatMembers").textContent = (c.members || []).length + " гишүүн";
+  $("chatDel").style.display = (chatRole === "admin" || c.createdBy === chatUser.uid) ? "" : "none";
+  $("chatForm").style.display = isMember(c) || chatRole === "admin" ? "" : "none";
   const box = $("chatBox"), msg = $("chatMsg");
   box.textContent = "";
   msg.className = "msg"; msg.textContent = "";
-  const q = query(collection(db, "chats", room, "messages"), orderBy("createdAt", "desc"), limit(60));
-  chatUnsub = onSnapshot(q, snap => {
-    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  const q = query(collection(db, "chats", id, "messages"), orderBy("createdAt", "desc"), limit(60));
+  msgsUnsub = onSnapshot(q, snap => {
     box.textContent = "";
     const docs = snap.docs.slice().reverse();
     if (!docs.length) box.append(el("p", "hint", "Зурвас байхгүй байна. Эхний зурвасаа бичээрэй 🎵"));
     docs.forEach(d => box.append(bubble(d)));
-    if (near || docs.length) box.scrollTop = box.scrollHeight;
+    box.scrollTop = box.scrollHeight;
+    if (openChatId === id) markSeen(id);
   }, err => {
     console.error(err);
     msg.className = "msg err";
-    msg.textContent = err.code === "permission-denied"
-      ? "Чатын эрх олгогдоогүй байна (Firestore Rules-д chats хэсгийг нэмж Publish хийнэ үү)."
-      : "Чат ачаалахад алдаа гарлаа.";
+    msg.textContent = err.code === "permission-denied" ? "Энэ чатыг унших эрх алга." : "Чат ачаалахад алдаа гарлаа.";
   });
 }
 
@@ -1161,7 +1417,7 @@ function bubble(d) {
     rm.type = "button"; rm.title = "Устгах";
     rm.addEventListener("click", async () => {
       if (!confirm("Энэ зурвасыг устгах уу?")) return;
-      try { await deleteDoc(doc(db, "chats", chatRoom, "messages", d.id)); } catch (e) { console.error(e); }
+      try { await deleteDoc(doc(db, "chats", openChatId, "messages", d.id)); } catch (e) { console.error(e); }
     });
     nm.append(rm);
   }
@@ -1171,21 +1427,43 @@ function bubble(d) {
   return b;
 }
 
+$("chatBack").addEventListener("click", showChatList);
+
+$("chatDel").addEventListener("click", async () => {
+  const id = openChatId, c = chatMap[id];
+  if (!id || !c) return;
+  if (!confirm("«" + (c.name || "Чат") + "» чатыг бүх зурвасын хамт устгах уу?")) return;
+  try {
+    if (chatRole === "admin") {
+      const ms = await getDocs(query(collection(db, "chats", id, "messages"), limit(400)));
+      await Promise.all(ms.docs.map(d => deleteDoc(d.ref)));
+    }
+    await deleteDoc(doc(db, "chats", id));
+    showChatList();
+  } catch (err) {
+    console.error(err);
+    $("chatMsg").className = "msg err";
+    $("chatMsg").textContent = "Устгаж чадсангүй.";
+  }
+});
+
 $("chatForm").addEventListener("submit", async e => {
   e.preventDefault();
   const inp = $("chatInput"), text = inp.value.trim(), msg = $("chatMsg");
-  if (!text || !chatRoom || !chatUser || !chatProfile) return;
+  const id = openChatId;
+  if (!text || !id || !chatUser || !chatProfile) return;
   $("chatSend").disabled = true;
   try {
-    await addDoc(collection(db, "chats", chatRoom, "messages"), {
-      uid: chatUser.uid,
-      name: chatProfile.name || chatUser.email,
-      role: chatRole,
-      text: text.slice(0, 500),
-      createdAt: serverTimestamp()
+    const name = chatProfile.name || chatUser.email;
+    await addDoc(collection(db, "chats", id, "messages"), {
+      uid: chatUser.uid, name, role: chatRole,
+      text: text.slice(0, 500), createdAt: serverTimestamp()
     });
     inp.value = "";
     msg.textContent = "";
+    try {
+      await updateDoc(doc(db, "chats", id), { last: { uid: chatUser.uid, name, text: text.slice(0, 80), at: serverTimestamp() } });
+    } catch (err) { console.error(err); }
   } catch (err) {
     console.error(err);
     msg.className = "msg err";
@@ -1193,6 +1471,79 @@ $("chatForm").addEventListener("submit", async e => {
   }
   $("chatSend").disabled = false;
   inp.focus();
+});
+
+// ---- Шинэ чат үүсгэх (админ, багш) ----
+async function loadPicker() {
+  const box = $("memberPick");
+  if (!usersCache) {
+    box.textContent = "Уншиж байна...";
+    try {
+      const snap = await getDocs(collection(db, "users"));
+      usersCache = [];
+      snap.forEach(d => usersCache.push(Object.assign({ id: d.id }, d.data())));
+      usersCache.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    } catch (err) {
+      console.error(err);
+      box.textContent = "Хэрэглэгчийн жагсаалт уншиж чадсангүй.";
+      return;
+    }
+  }
+  box.textContent = "";
+  ["teacher", "parent", "student", "admin"].forEach(role => {
+    const rows = usersCache.filter(u => u.role === role && u.id !== chatUser.uid);
+    if (!rows.length) return;
+    box.append(el("div", "ph", ROLE_LABEL[role] + " (" + rows.length + ")"));
+    rows.forEach(u => {
+      const lab = el("label", "chk pk");
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.value = u.id; cb.dataset.role = role;
+      lab.append(cb, document.createTextNode(" " + (u.name || u.email || "—")));
+      box.append(lab);
+    });
+  });
+}
+
+$("newChatBtn").addEventListener("click", () => {
+  $("newChatForm").style.display = "";
+  $("newChatBtn").style.display = "none";
+  $("newChatMsg").textContent = "";
+  loadPicker();
+});
+function closeNewChat() {
+  $("newChatForm").style.display = "none";
+  $("newChatBtn").style.display = "";
+  $("newChatForm").reset();
+}
+$("newChatCancel").addEventListener("click", closeNewChat);
+$("newChatForm").querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => {
+  const r = b.dataset.pick;
+  $("memberPick").querySelectorAll("input[type=checkbox]").forEach(cb => {
+    if (r === "none") cb.checked = false;
+    else if (cb.dataset.role === r) cb.checked = true;
+  });
+}));
+$("newChatForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const msg = $("newChatMsg");
+  const ids = Array.from($("memberPick").querySelectorAll("input:checked")).map(cb => cb.value);
+  if (!ids.length) { msg.className = "msg err"; msg.textContent = "Дор хаяж нэг гишүүн сонгоно уу."; return; }
+  $("newChatSave").disabled = true;
+  try {
+    const ref = await addDoc(collection(db, "chats"), {
+      name: $("newChatName").value.trim().slice(0, 60),
+      members: [chatUser.uid].concat(ids).slice(0, 80),
+      createdBy: chatUser.uid,
+      createdAt: serverTimestamp()
+    });
+    closeNewChat();
+    markSeen(ref.id);
+  } catch (err) {
+    console.error(err);
+    msg.className = "msg err";
+    msg.textContent = err.code === "permission-denied" ? "Эрх алга (Rules шалгана уу)." : "Үүсгэж чадсангүй.";
+  }
+  $("newChatSave").disabled = false;
 });
 
 // ---- Туслах ----
@@ -1713,16 +2064,9 @@ async function loadParentHome(uid) {
       left.append(t3);
       it.append(left);
       it.classList.add("wrap");
-      const det = el("details", "grp full");
-      det.append(el("summary", null, "Хичээлийн бүртгэл"));
-      const holder = el("div");
-      det.append(holder);
-      let built = false;
-      det.addEventListener("toggle", () => {
-        if (det.open && !built) { built = true; lessonWidget(holder, r, false); }
-      });
-      if (rows.length === 1) { built = true; det.open = true; lessonWidget(holder, r, false); }
-      it.append(det);
+      const holder = el("div", "full");
+      it.append(holder);
+      lessonWidget(holder, r, false);
       list.appendChild(it);
     });
     if (!rows.length) list.textContent = "Танд хүүхэд холбогдоогүй байна. Админтай холбогдоно уу.";
@@ -1740,7 +2084,7 @@ async function loadUsers() {
     const snap = await getDocs(collection(db, "users"));
     const rows = [];
     snap.forEach(d => rows.push(Object.assign({ id: d.id }, d.data())));
-    rows.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    rows.sort((a, b) => ((b.role === "pending") - (a.role === "pending")) || (a.name || "").localeCompare(b.name || ""));
     renderGroups($("groupView"), rows, null, true, await loadBankMap());
     const teachers = rows.filter(r => r.role === "teacher");
     const parents = rows.filter(r => r.role === "parent");
@@ -1753,8 +2097,21 @@ async function loadUsers() {
       const top = el("div", "top");
       const who = el("span", "who2");
       who.append(avatar(u), el("span", null, (u.name || "—") + " · " + (u.email || "")));
-      top.append(who, el("span", null, ROLE_LABEL[u.role] || u.role || ""));
+      top.append(who, el("span", null, u.role === "pending" ? "⏳ хүлээгдэж байна" : (ROLE_LABEL[u.role] || u.role || "")));
       row.append(top);
+
+      if (u.role === "pending") {
+        row.append(el("small", null, "Хүсэлт: " + (ROLE_LABEL[u.requested] || "—")));
+        const ok = el("button", null, "✓ Зөвшөөрөх (" + (ROLE_LABEL[u.requested] || "—") + ")");
+        ok.type = "button";
+        ok.addEventListener("click", async () => {
+          if (u.requested !== "parent" && u.requested !== "student") return;
+          ok.disabled = true;
+          try { await updateDoc(doc(db, "users", u.id), { role: u.requested }); loadUsers(); }
+          catch (err) { ok.disabled = false; alert("Зөвшөөрч чадсангүй."); console.error(err); }
+        });
+        row.append(ok);
+      }
 
       if (u.role === "parent") {
         row.append(el("small", null, "Хүүхэд: " + (kids[u.id] || 0) + " / 4"));
@@ -1817,7 +2174,7 @@ async function loadUsers() {
       // Устгах: Firestore профайлыг устгаж эрхийг хаана
       const me = auth.currentUser && auth.currentUser.uid;
       if (u.id !== me) {
-        const del = el("button", "ghost del", "Устгах");
+        const del = el("button", "ghost del", u.role === "pending" ? "Татгалзах" : "Устгах");
         del.type = "button";
         del.addEventListener("click", async () => {
           const label = (u.name || u.email || "энэ хэрэглэгч");
