@@ -381,6 +381,51 @@
   #toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
   #toast span { opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+  /* ---- Чат товч (өдөр/шөнийн товчийн хажууд) + мессенжер хуудас ---- */
+  #chatFab {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); right: 66px; z-index: 50;
+    width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1;
+    align-items: center; justify-content: center;
+    background: var(--card); color: var(--ink); border: 2px solid var(--line);
+    box-shadow: 0 4px 12px rgba(43,34,80,.18);
+  }
+  #chatBadge { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; border-radius: 10px; padding: 0 5px; background: var(--pink); color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; display: none; }
+  #chatPanel { display: none; position: fixed; inset: 0; z-index: 70; background: rgba(18,14,38,.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); align-items: flex-start; justify-content: center; overflow-y: auto; padding: max(12px, env(safe-area-inset-top)) 12px 12px; }
+  #chatPanel.open { display: flex; }
+  #chatPanel .sheet { width: min(100%, 520px); margin: 56px auto 0; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .sheet-head h2 { margin: 0 !important; }
+  .sheet-head button { padding: 6px 14px; }
+  #chatPanel #chatBox { height: calc(100dvh - 300px); min-height: 240px; }
+
+  /* ---- Данс/утасны попап (банкны апп шиг) ---- */
+  #bankModal { display: none; position: fixed; inset: 0; z-index: 80; background: rgba(18,14,38,.6); align-items: flex-end; justify-content: center; padding: 12px; }
+  #bankModal.open { display: flex; }
+  .bm-card { width: min(100%, 420px); background: var(--card); color: var(--ink); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 12px; position: relative; animation: bmUp .25s ease; }
+  @keyframes bmUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .bm-x { position: absolute; top: 10px; right: 10px; padding: 4px 11px; background: var(--soft); color: var(--ink); box-shadow: none; }
+  .bm-title { font-weight: 700; font-size: 16px; text-align: center; }
+  .bm-bank { background: linear-gradient(135deg, var(--accent), var(--pink)); color: #fff; border-radius: 18px; padding: 16px; }
+  .bm-bank small { opacity: .85; display: block; }
+  .bm-acc { font-size: 25px; font-weight: 800; letter-spacing: 1.5px; margin: 6px 0; font-variant-numeric: tabular-nums; word-break: break-all; }
+  .bm-phone { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--soft); border-radius: 14px; padding: 10px 12px; }
+  .bm-phone b { flex: 1; font-size: 18px; min-width: 120px; }
+  a.callbtn { font: inherit; font-weight: 700; padding: 8px 16px; border-radius: 999px; background: #1E9E5A; color: #fff; text-decoration: none; }
+  .bm-phone button { padding: 8px 14px; }
+  .bankbtn { margin-top: 4px; }
+
+  /* ---- Эцэг эх: хаах, сануулга; багш: сурагч нэмэх ---- */
+  .lockrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; width: 100%; margin-top: 6px; }
+  .lockrow select { width: auto; padding: 7px 10px; font-size: 14px; }
+  .lockrow button { padding: 8px 16px; font-size: 14px; }
+  .lockrow .lst { font-size: 13px; flex-basis: 100%; }
+  .notice { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: #FFF4D6; color: #5a4200; border: 2px solid #F6C915; border-radius: 14px; padding: 10px 12px; font-size: 14px; }
+  :root[data-theme="dark"] .notice { background: #3b3010; color: #ffe9a8; }
+  .notice button { padding: 6px 12px; font-size: 13px; flex-shrink: 0; }
+  .addkids { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .addkids .pick { max-height: 200px; }
+  .rmkid { padding: 4px 12px; font-size: 12px; margin-left: auto; color: #D63031; border-color: #D63031; }
+
   /* ---- Нээгдэх дэлгэц (splash) ---- */
   #splash {
     position: fixed;
@@ -422,6 +467,18 @@
 <body>
   <div id="notes" aria-hidden="true"></div>
   <button id="themeBtn" type="button" aria-label="Өдөр / шөнийн горим">🌙</button>
+  <button id="chatFab" type="button" aria-label="Чат" style="display:none">💬<span id="chatBadge"></span></button>
+
+  <div id="bankModal" role="dialog" aria-modal="true">
+    <div class="bm-card">
+      <button id="bmClose" class="bm-x" type="button" aria-label="Хаах">✕</button>
+      <div class="bm-title" id="bmTitle"></div>
+      <div class="bm-bank"><small id="bmBankName"></small><div class="bm-acc" id="bmAcc"></div><small id="bmHolder"></small></div>
+      <button id="bmCopy" type="button">📋 Дансны дугаар хуулах</button>
+      <div class="bm-phone" id="bmPhoneRow"><span>📞</span><b id="bmPhone"></b><a id="bmCall" class="callbtn" href="#">Залгах</a><button id="bmCopyPhone" class="ghost" type="button">Хуулах</button></div>
+      <div id="bmMsg" class="msg"></div>
+    </div>
+  </div>
   <div id="toast" role="status"></div>
   <div id="splash" aria-hidden="true"><img src="logo-glow.png" alt=""></div>
 
@@ -495,6 +552,11 @@
 
     <div id="photoMsg"></div>
 
+    <div id="lockedCard" class="card" style="display:none">
+      <h2>🔒 Эрх түр хаагдсан</h2>
+      <p id="lockedTxt" style="margin:0;text-align:center"></p>
+    </div>
+
     <div id="noRole" class="card" style="display:none">
       <h2>Эрх тохируулагдаагүй</h2>
       <p id="noRoleTxt" style="margin:0;text-align:center">Таны бүртгэл админаас эрх авах хүртэл хүлээнэ үү.</p>
@@ -505,6 +567,7 @@
       <h2>Сурагчид</h2>
       <p class="sub" id="teacherSub"></p>
       <div id="teacherList" class="list"></div>
+      <div id="addKidsBox" class="addkids"></div>
     </div>
 
     <!-- Багш: хичээлийн бүртгэл -->
@@ -542,6 +605,10 @@
           <input id="bankHolder" type="text" required>
         </div>
         <div class="full">
+          <label for="bankPhone">Утасны дугаар (эцэг эх залгана)</label>
+          <input id="bankPhone" type="tel" inputmode="tel" placeholder="Жишээ: 99112233">
+        </div>
+        <div class="full">
           <div id="bankMsg" class="msg"></div>
           <button id="bankBtn" type="submit" style="width:100%">Хадгалах</button>
         </div>
@@ -563,6 +630,7 @@
     <div id="parentPanel" class="home card" style="display:none">
       <h2>Миний хүүхдүүд</h2>
       <p class="sub" id="parentSub"></p>
+      <div id="noticeBox" class="list"></div>
       <div id="parentList" class="list"></div>
     </div>
 
@@ -605,8 +673,9 @@
     </div>
 
     <!-- Чат: нууц бүлгүүд -->
-    <div id="chatPanel" class="home card" style="display:none">
-      <h2>💬 Чат</h2>
+    <div id="chatPanel">
+     <div class="sheet card">
+      <div class="sheet-head"><h2>💬 Чат</h2><button id="chatClose" class="ghost" type="button" aria-label="Хаах">✕</button></div>
 
       <div id="chatListView">
         <button id="newChatBtn" class="ghost" type="button" style="display:none;width:100%">＋ Шинэ нууц чат үүсгэх</button>
@@ -644,6 +713,7 @@
           <button id="chatSend" type="submit">➤</button>
         </form>
       </div>
+     </div>
     </div>
 
     <div id="pianoZone" style="display:contents">
@@ -1196,7 +1266,10 @@ onAuthStateChanged(auth, async user => {
   if (signingUp) return;
   if (!user) {
     stopChat();
-    $("chatPanel").style.display = "none";
+    if (noticesUnsub) { noticesUnsub(); noticesUnsub = null; }
+    if (lockUnsub) { lockUnsub(); lockUnsub = null; }
+    clearTimeout(lockTimer);
+    $("lockedCard").style.display = "none";
     $("adminPanel").style.display = "none";
     $("loginPass").value = "";
     $("loginPass").type = "password";
@@ -1236,6 +1309,7 @@ onAuthStateChanged(auth, async user => {
   $("studentPanel").style.display = role === "student" ? "" : "none";
   $("parentPanel").style.display = role === "parent" ? "" : "none";
   initChat(user, profile, role);
+  initNotices(user, role);
   $("pianoZone").style.display = role === "parent" ? "none" : "contents";
 
   refreshLists = () => {
@@ -1245,8 +1319,36 @@ onAuthStateChanged(auth, async user => {
     if (role === "parent") loadParentHome(user.uid);
   };
   refreshLists();
+  watchLock(user, role, profile);
 });
 let refreshLists = () => {};
+
+// ---- Сурагчийн эрх түр хаагдсан эсэх (эцэг эх хаана) ----
+let lockUnsub = null, lockTimer = null;
+function watchLock(user, role, profile) {
+  if (lockUnsub) { lockUnsub(); lockUnsub = null; }
+  clearTimeout(lockTimer);
+  const until = role === "student" && profile ? Number(profile.lockedUntil || 0) : 0;
+  const locked = until > Date.now();
+  $("lockedCard").style.display = locked ? "" : "none";
+  if (locked) {
+    ["teacherPanel", "bankPanel", "lessonPanel", "studentLessonPanel", "studentPanel", "parentPanel", "adminPanel"]
+      .forEach(id => { $(id).style.display = "none"; });
+    $("pianoZone").style.display = "none";
+    $("noRole").style.display = "none";
+    stopChat();
+    $("lockedTxt").textContent = until >= FOREVER
+      ? "Эцэг эх чинь эрхийг чинь түр хаасан байна. Тэд нээх хүртэл хүлээнэ үү."
+      : "Эцэг эх чинь эрхийг чинь " + new Date(until).toLocaleString("mn-MN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " хүртэл хаасан байна.";
+    lockTimer = setTimeout(() => location.reload(), Math.min(until - Date.now(), 2e9) + 500);
+  }
+  if (role === "student") {
+    lockUnsub = onSnapshot(doc(db, "users", user.uid), sn => {
+      const d = sn.data() || {};
+      if ((Number(d.lockedUntil || 0) > Date.now()) !== locked) location.reload();
+    }, () => {});
+  }
+}
 
 // ---- Чат: нууц бүлгүүд (админ/багш үүсгэнэ, зөвхөн гишүүд харна) ----
 let chatsUnsub = null, msgsUnsub = null, chatUser = null, chatProfile = null, chatRole = null;
@@ -1264,20 +1366,28 @@ function chime() { try { window.adagio && window.adagio.chime(); } catch (_) {} 
 function updateBadge() {
   const n = Object.keys(chatMap).filter(id => isUnread(id, chatMap[id])).length;
   document.title = (n ? "(" + n + ") " : "") + "Adagio Piano School";
+  const bd = $("chatBadge");
+  bd.textContent = n ? String(n) : "";
+  bd.style.display = n ? "block" : "none";
 }
+const chatOpen = () => $("chatPanel").classList.contains("open");
+function openChatPanel() { $("chatPanel").classList.add("open"); }
+$("chatFab").addEventListener("click", openChatPanel);
+$("chatClose").addEventListener("click", () => { $("chatPanel").classList.remove("open"); showChatList(); });
+$("chatPanel").addEventListener("click", e => { if (e.target === $("chatPanel")) { $("chatPanel").classList.remove("open"); showChatList(); } });
 
 function toast(title, body, id) {
   const t = $("toast");
   t.textContent = "";
   t.append(el("b", null, title), el("span", null, body));
   t.classList.add("show");
-  t.onclick = () => { t.classList.remove("show"); if (id) { $("chatPanel").scrollIntoView({ behavior: "smooth" }); openChat(id); } };
+  t.onclick = () => { t.classList.remove("show"); if (id) { openChatPanel(); openChat(id); } };
   clearTimeout(toast.h);
   toast.h = setTimeout(() => t.classList.remove("show"), 6000);
 }
 
 function notifyNew(id, title, body) {
-  if (openChatId === id && !document.hidden) { markSeen(id); chime(); return; }
+  if (openChatId === id && chatOpen() && !document.hidden) { markSeen(id); chime(); return; }
   toast(title, body, id);
   chime();
   try {
@@ -1293,13 +1403,16 @@ function stopChat() {
   chatMap = {}; openChatId = null; usersCache = null;
   document.title = "Adagio Piano School";
   $("toast").classList.remove("show");
+  $("chatFab").style.display = "none";
+  $("chatPanel").classList.remove("open");
 }
 
 function initChat(user, profile, role) {
   stopChat();
   chatUser = user; chatProfile = profile; chatRole = role;
   const ok = !!(profile && role);
-  $("chatPanel").style.display = ok ? "" : "none";
+  $("chatFab").style.display = ok ? "flex" : "none";
+  $("chatPanel").classList.remove("open");
   if (!ok) return;
   const canCreate = role === "admin" || role === "teacher";
   $("newChatBtn").style.display = canCreate ? "" : "none";
@@ -1627,19 +1740,39 @@ async function loadBankMap() {
   return map;
 }
 
-function bankLine(b, failed) {
+async function copyText(txt, btn, doneLabel) {
+  const old = btn.textContent;
+  try { await navigator.clipboard.writeText(txt); btn.textContent = doneLabel || "Хуулагдлаа ✔"; }
+  catch (e) { btn.textContent = txt; }
+  setTimeout(() => { btn.textContent = old; }, 2000);
+}
+
+let bmData = null;
+function openBankModal(b, tname) {
+  bmData = b;
+  $("bmTitle").textContent = (tname ? tname + " багшийн" : "Багшийн") + " төлбөрийн данс";
+  $("bmBankName").textContent = b.bankName || "";
+  $("bmAcc").textContent = b.account || "";
+  $("bmHolder").textContent = b.holder || "";
+  const ph = (b.phone || "").trim();
+  $("bmPhoneRow").style.display = ph ? "" : "none";
+  $("bmPhone").textContent = ph;
+  $("bmCall").href = "tel:" + ph.replace(/[^0-9+]/g, "");
+  $("bankModal").classList.add("open");
+}
+$("bmClose").addEventListener("click", () => $("bankModal").classList.remove("open"));
+$("bankModal").addEventListener("click", e => { if (e.target === $("bankModal")) $("bankModal").classList.remove("open"); });
+$("bmCopy").addEventListener("click", () => bmData && copyText(bmData.account, $("bmCopy"), "Хуулагдлаа ✔"));
+$("bmCopyPhone").addEventListener("click", () => bmData && copyText(bmData.phone || "", $("bmCopyPhone")));
+
+function bankLine(b, failed, tname) {
   const box = el("div", "bankline");
   if (failed) { box.textContent = "Данс: уншиж чадсангүй (Rules шинэчлэгдсэн эсэхийг админ шалгана уу)"; return box; }
   if (!b) { box.textContent = "Данс: багш оруулаагүй байна"; return box; }
-  box.append("Данс: " + bankText(b));
-  const c = el("button", "ghost copy", "Хуулах");
-  c.type = "button";
-  c.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(b.account); c.textContent = "Хуулагдлаа"; }
-    catch (e) { c.textContent = b.account; }
-    setTimeout(() => { c.textContent = "Хуулах"; }, 2000);
-  });
-  box.append(c);
+  const btn = el("button", "ghost copy bankbtn", "💳 Данс, утас харах ›");
+  btn.type = "button";
+  btn.addEventListener("click", () => openBankModal(b, tname));
+  box.append(btn);
   return box;
 }
 
@@ -1651,6 +1784,7 @@ async function loadMyBank(uid) {
       $("bankName").value = b.bankName || "";
       $("bankAcc").value = b.account || "";
       $("bankHolder").value = b.holder || "";
+      $("bankPhone").value = b.phone || "";
     }
   } catch (err) { console.error(err); }
 }
@@ -1668,6 +1802,7 @@ $("bankForm").addEventListener("submit", async e => {
       bankName: $("bankName").value.trim(),
       account: $("bankAcc").value.trim(),
       holder: $("bankHolder").value.trim(),
+      phone: $("bankPhone").value.trim(),
       updatedAt: serverTimestamp()
     });
     msg.className = "msg ok";
@@ -1828,10 +1963,12 @@ function lessonWidget(box, student, editable) {
       });
       st.className = "msg ok";
       st.textContent = "Хадгалагдлаа";
+      return true;
     } catch (err) {
       st.className = "msg err";
       st.textContent = "Хадгалж чадсангүй.";
       console.error(err);
+      return false;
     }
   }
 
@@ -1851,7 +1988,13 @@ function lessonWidget(box, student, editable) {
     cache[keyOf(win[sel])] = { marks, info };
     selected = i;
     paint();
-    persist();
+    const ymNow = keyOf(win[sel]);
+    persist().then(async ok => {
+      if (ok && editable && next === "done" && (i === 10 || i === 11)) {
+        const r = await sendPayReminder(student, i, ymNow);
+        if (r) { st.className = r.indexOf("явлаа") >= 0 ? "msg ok" : "msg err"; st.textContent = "Хадгалагдлаа · " + r; }
+      }
+    });
   }
 
   function saveInfo(i, date, note) {
@@ -1914,7 +2057,7 @@ $("cleanupBtn").addEventListener("click", async () => {
 });
 
 // ---- Багшаар бүлэглэж харуулах (багш -> сурагч -> эцэг эх) ----
-function renderGroups(box, users, myUid, showOrphanParents, bankMap) {
+function renderGroups(box, users, myUid, showOrphanParents, bankMap, onRemove) {
   box.textContent = "";
   const by = (a, b) => (a.name || a.email || "").localeCompare(b.name || b.email || "");
   const teachers = users.filter(u => u.role === "teacher").sort(by);
@@ -1924,7 +2067,7 @@ function renderGroups(box, users, myUid, showOrphanParents, bankMap) {
   parents.forEach(p => { parentById[p.id] = p; });
   teachers.sort((a, b) => (b.id === myUid) - (a.id === myUid));
 
-  function studentRow(st) {
+  function studentRow(st, rm) {
     const it = el("div", "item");
     const left = el("div", "who2");
     left.append(avatar(st));
@@ -1936,10 +2079,16 @@ function renderGroups(box, users, myUid, showOrphanParents, bankMap) {
       : "Эцэг эх: тохируулаагүй"));
     left.append(txt);
     it.append(left);
+    if (rm) {
+      const b = el("button", "ghost rmkid", "Хасах");
+      b.type = "button";
+      b.addEventListener("click", () => rm(st));
+      it.append(b);
+    }
     return it;
   }
 
-  function group(title, kids, open, tagText, bank) {
+  function group(title, kids, open, tagText, bank, rm, tname) {
     const d = el("details", "grp");
     if (open) d.open = true;
     const sum = el("summary");
@@ -1947,8 +2096,8 @@ function renderGroups(box, users, myUid, showOrphanParents, bankMap) {
     sum.append(el("span", "tag" + (tagText ? "" : " soft"), tagText || (kids.length + " сурагч")));
     d.append(sum);
     const inner = el("div", "list");
-    if (bank !== undefined) inner.append(bankLine(bank));
-    if (kids.length) kids.forEach(k => inner.append(studentRow(k)));
+    if (bank !== undefined) inner.append(bankLine(bank, false, tname));
+    if (kids.length) kids.forEach(k => inner.append(studentRow(k, rm)));
     else inner.append(el("div", "sub", "Одоогоор сурагч холбогдоогүй."));
     d.append(inner);
     return d;
@@ -1960,7 +2109,7 @@ function renderGroups(box, users, myUid, showOrphanParents, bankMap) {
     const kids = students.filter(s => s.teacherId === t.id);
     const mine = t.id === myUid;
     box.append(group("Багш: " + (t.name || t.email), kids, mine, mine ? "Миний бүлэг · " + kids.length : null,
-      bankMap ? (bankMap[t.id] || null) : undefined));
+      bankMap ? (bankMap[t.id] || null) : undefined, mine ? onRemove : null, t.name || t.email));
   });
 
   const loose = students.filter(s => !s.teacherId || !known[s.teacherId]);
@@ -2004,11 +2153,63 @@ async function loadTeacherHome(uid) {
     const total = rows.filter(r => r.role === "student").length;
     const mine = rows.filter(r => r.role === "student" && r.teacherId === uid).length;
     sub.textContent = "Нийт " + total + " сурагч, үүнээс таны бүлэгт " + mine + ".";
-    renderGroups(list, rows, uid, false, await loadBankMap());
+    const onRemove = async st => {
+      if (!confirm((st.name || "Сурагч") + "-г өөрийн бүлгээс хасах уу?")) return;
+      try {
+        await updateDoc(doc(db, "users", st.id), { teacherId: "", teacherName: "" });
+        loadTeacherHome(uid); initLessonPanel(uid);
+      } catch (err) { console.error(err); alert("Хасаж чадсангүй."); }
+    };
+    renderGroups(list, rows, uid, false, await loadBankMap(), onRemove);
+    buildAddKids(rows, uid);
   } catch (err) {
     list.textContent = "Жагсаалт уншиж чадсангүй.";
     console.error(err);
   }
+}
+
+// Багш: багшгүй сурагчдаас өөрийн бүлэгт нэмж хадгалах
+function buildAddKids(rows, uid) {
+  const box = $("addKidsBox");
+  box.textContent = "";
+  const free = rows.filter(r => r.role === "student" && !r.teacherId)
+    .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  const open = el("button", "ghost", "＋ Сурагч нэмэх (" + free.length + " багшгүй сурагч)");
+  open.type = "button";
+  box.append(open);
+  const form = el("div", "addkids");
+  form.style.display = "none";
+  const pick = el("div", "pick");
+  free.forEach(u => {
+    const lab = el("label", "chk pk");
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.value = u.id;
+    lab.append(cb, document.createTextNode(" " + (u.name || u.email || "—")));
+    pick.append(lab);
+  });
+  if (!free.length) pick.textContent = "Багш тохируулаагүй сурагч алга.";
+  const msg = el("div", "msg");
+  const save = el("button", null, "Хадгалах");
+  save.type = "button";
+  form.append(pick, msg, save);
+  box.append(form);
+  open.addEventListener("click", () => { form.style.display = form.style.display === "none" ? "" : "none"; });
+  save.addEventListener("click", async () => {
+    const ids = Array.from(pick.querySelectorAll("input:checked")).map(c => c.value);
+    if (!ids.length) { msg.className = "msg err"; msg.textContent = "Сурагч сонгоно уу."; return; }
+    save.disabled = true;
+    const name = (myProfile && myProfile.name) || (auth.currentUser && auth.currentUser.email) || "";
+    try {
+      await Promise.all(ids.map(id => updateDoc(doc(db, "users", id), { teacherId: uid, teacherName: name })));
+      msg.className = "msg ok"; msg.textContent = ids.length + " сурагч нэмэгдлээ";
+      loadTeacherHome(uid); initLessonPanel(uid);
+    } catch (err) {
+      console.error(err);
+      msg.className = "msg err";
+      msg.textContent = "Хадгалж чадсангүй (Rules шалгана уу).";
+    }
+    save.disabled = false;
+  });
 }
 
 // ---- Сурагчийн нүүр ----
@@ -2034,9 +2235,106 @@ function renderStudentHome(p) {
     } else {
       getDoc(doc(db, "bank", p.teacherId)).then(sn => {
         v.textContent = "";
-        v.append(bankLine(sn.exists() ? sn.data() : null));
+        v.append(bankLine(sn.exists() ? sn.data() : null, false, p.teacherName));
       }).catch(err => { console.error(err); v.textContent = ""; v.append(bankLine(null, true)); });
     }
+  }
+}
+
+// ---- Эцэг эх: сурагчийн эрхийг түр хаах ----
+const FOREVER = 4102444800000;
+function lockControls(kid, parentUid) {
+  const box = el("div", "lockrow");
+  const until = Number(kid.lockedUntil || 0);
+  const locked = until > Date.now();
+  const st = el("small", "lst", locked
+    ? "🔒 Эрх хаагдсан: " + (until >= FOREVER ? "та дахин нээх хүртэл" :
+        new Date(until).toLocaleString("mn-MN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " хүртэл")
+    : "🔓 Сурагчийн эрх нээлттэй");
+  const set = async v => {
+    try {
+      await updateDoc(doc(db, "users", kid.id), { lockedUntil: v });
+      loadParentHome(parentUid);
+    } catch (err) { console.error(err); st.textContent = "Хадгалж чадсангүй (Rules шалгана уу)."; }
+  };
+  if (locked) {
+    const b = el("button", null, "🔓 Эрхийг нээх");
+    b.type = "button";
+    b.addEventListener("click", () => set(0));
+    box.append(b);
+  } else {
+    const sel = el("select");
+    [["1 цаг", 3600e3], ["1 өдөр", 864e5], ["3 өдөр", 3 * 864e5], ["7 хоног", 7 * 864e5], ["Би нээх хүртэл", FOREVER]]
+      .forEach(([t, v]) => sel.append(new Option(t, v)));
+    const b = el("button", "ghost", "🔒 Түр хаах");
+    b.type = "button";
+    b.addEventListener("click", () => {
+      const v = Number(sel.value);
+      if (!confirm((kid.name || "Сурагч") + "-ийн эрхийг хаах уу?")) return;
+      set(v >= FOREVER ? FOREVER : Date.now() + v);
+    });
+    box.append(sel, b);
+  }
+  box.append(st);
+  return box;
+}
+
+// ---- Эцэг эх: төлбөрийн сануулга (багш 10, 11-р хичээл тэмдэглэхэд ирнэ) ----
+let noticesUnsub = null;
+function initNotices(user, role) {
+  if (noticesUnsub) { noticesUnsub(); noticesUnsub = null; }
+  $("noticeBox").textContent = "";
+  if (role !== "parent") return;
+  noticesUnsub = onSnapshot(query(collection(db, "notices"), where("to", "==", user.uid)), snap => {
+    const box = $("noticeBox");
+    box.textContent = "";
+    const rows = [];
+    snap.forEach(d => rows.push(Object.assign({ id: d.id }, d.data())));
+    rows.filter(n => !n.read).forEach(n => {
+      const row = el("div", "notice");
+      row.append(el("span", null, "💳 " + (n.text || "Төлбөрийн сануулга")));
+      const b = el("button", "ghost", "Ойлголоо");
+      b.type = "button";
+      b.addEventListener("click", async () => {
+        try { await updateDoc(doc(db, "notices", n.id), { read: true }); } catch (e) { console.error(e); }
+      });
+      row.append(b);
+      box.append(row);
+    });
+    const fresh = snap.docChanges().filter(c => c.type === "added" && !c.doc.data().read);
+    if (fresh.length) {
+      const t = fresh[0].doc.data().text || "Төлбөрийн сануулга";
+      toast("💳 Төлбөрийн сануулга", t, null);
+      chime();
+      try { if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification("💳 Төлбөрийн сануулга", { body: t }); } catch (_) {}
+    }
+  }, err => console.error(err));
+}
+
+// Багш: 10, 11-р хичээл орсон гэж тэмдэглэхэд эцэг эхэд сануулга явуулна
+async function sendPayReminder(student, n, ym) {
+  if (!student.parentId) return "Эцэг эх холбогдоогүй тул төлбөрийн сануулга явсангүй.";
+  const me = auth.currentUser;
+  const id = "pay_" + student.id + "_" + ym + "_" + n;
+  try {
+    const ref = doc(db, "notices", id);
+    if ((await getDoc(ref)).exists()) return "";
+    let bankTxt = "";
+    try {
+      const bs = await getDoc(doc(db, "bank", me.uid));
+      if (bs.exists()) { const b = bs.data(); bankTxt = " Данс: " + b.bankName + " " + b.account + " (" + b.holder + ")" + (b.phone ? ", утас " + b.phone : "") + "."; }
+    } catch (_) {}
+    const tname = (myProfile && myProfile.name) || me.email;
+    await setDoc(ref, {
+      to: student.parentId, studentId: student.id, studentName: student.name || "",
+      teacherId: me.uid, teacherName: tname, kind: "pay", n, ym,
+      text: (student.name || "Сурагч") + "-ийн " + n + "-р хичээл боллоо. Сарын төлбөрөө " + tname + " багшид шилжүүлнэ үү." + bankTxt,
+      createdAt: serverTimestamp(), read: false
+    });
+    return "Эцэг эхэд төлбөрийн сануулга явлаа 💳";
+  } catch (err) {
+    console.error(err);
+    return "Төлбөрийн сануулга илгээж чадсангүй (Rules шалгана уу).";
   }
 }
 
@@ -2059,11 +2357,12 @@ async function loadParentHome(uid) {
       const t3 = el("div");
       t3.append(el("b", null, r.name || "—"));
       t3.append(el("small", null, "Багш: " + (r.teacherName || "Тохируулаагүй")));
-      t3.append(r.teacherId ? bankLine(banks[r.teacherId] || null, banks.__err)
+      t3.append(r.teacherId ? bankLine(banks[r.teacherId] || null, banks.__err, r.teacherName)
                             : el("div", "bankline", "Данс: үндсэн багш тохируулаагүй байна"));
       left.append(t3);
       it.append(left);
       it.classList.add("wrap");
+      it.append(lockControls(r, uid));
       const holder = el("div", "full");
       it.append(holder);
       lessonWidget(holder, r, false);
