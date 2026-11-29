@@ -457,6 +457,21 @@
   .kidbtns { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; margin-top: 4px; }
   .kidbtns button { padding: 8px 14px; font-size: 14px; }
 
+  /* ---- Доод цэс (банкны апп шиг) ---- */
+  body.inapp #themeBtn, body.inapp #chatFab, body.inapp #musicFab, body.inapp .topbar #logoutBtn { display: none !important; }
+  body.inapp #appView { padding-bottom: 90px; }
+  #tabbar { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; background: var(--bar, var(--card)); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; }
+  #tabbar button { position: relative; flex: 1; background: none; box-shadow: none; border: 0; color: var(--ink); opacity: .75; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; padding: 6px 4px; width: auto; }
+  #tabbar button b { font-size: 22px; line-height: 1; font-weight: 400; }
+  #tabbar button.on { opacity: 1; color: var(--accent); }
+  #tabbar #chatBadge { top: 0; right: 22%; }
+  #menuSheet { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 85; background: rgba(0,0,0,.6); align-items: flex-end; justify-content: center; }
+  #menuSheet.open { display: flex; }
+  #menuSheet .card { width: min(100%, 520px); border-radius: 22px 22px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+  #menuSheet .mi { text-align: left; background: var(--soft); color: var(--ink); box-shadow: none; border: 1px solid var(--line); }
+  #lockScreen { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 300; background: var(--bg); align-items: center; justify-content: center; flex-direction: column; gap: 18px; padding: 20px; text-align: center; }
+  #lockScreen.open { display: flex; }
+  #lockScreen img { width: 180px; max-width: 60vw; }
   /* ---- Дэвсгэр хөгжим ---- */
   #musicFab {
     position: fixed; top: max(12px, env(safe-area-inset-top)); right: 120px; z-index: 50;
@@ -683,6 +698,31 @@
     </div>
   </div>
   <div id="toast" role="status"></div>
+  <div id="lockScreen">
+    <img src="logo-glow.png" alt="">
+    <p id="lockTxt" style="margin:0">Adagio Piano School</p>
+    <button id="lockBtn" type="button">🔓 Face ID / хурууны хээгээр нээх</button>
+    <button id="lockOut" class="ghost" type="button">Нууц үгээр нэвтрэх</button>
+  </div>
+
+  <div id="tabbar">
+    <button id="tabHome" class="on" type="button"><b>🏠</b>Нүүр</button>
+    <button id="tabChat" type="button"><b>💬</b>Чат</button>
+    <button id="tabGame" type="button"><b>🎮</b>Тоглоом</button>
+    <button id="tabMenu" type="button"><b>☰</b>Цэс</button>
+  </div>
+  <div id="menuSheet">
+    <div class="card">
+      <div class="sheet-head"><h2>Цэс</h2><button id="menuClose" class="ghost" type="button">✕</button></div>
+      <button id="miPhoto" class="mi" type="button">📷 Профайл зураг солих</button>
+      <button id="miTheme" class="mi" type="button">🌙 Өдөр / шөнийн горим</button>
+      <button id="miMusic" class="mi" type="button" style="display:none">🎵 Дэвсгэр хөгжим (админ)</button>
+      <button id="miLock" class="mi" type="button" style="display:none">🔐 Face ID / хурууны хээгээр түгжих</button>
+      <button id="miOut" class="mi danger" type="button">Гарах</button>
+      <div id="miMsg" class="msg"></div>
+    </div>
+  </div>
+
   <div id="splash" aria-hidden="true"><img src="logo-glow.png" alt=""></div>
 
   <!-- ===== НЭВТРЭХ ХУУДАС ===== -->
@@ -1477,6 +1517,9 @@ const loginView = $("loginView"), appView = $("appView");
 function show(view) {
   loginView.classList.toggle("show", view === "login");
   appView.classList.toggle("show", view === "app");
+  document.body.classList.toggle("inapp", view === "app");
+  const tb = document.getElementById("tabbar");
+  if (tb) tb.style.display = view === "app" ? "flex" : "none";
 }
 
 function authError(code) {
@@ -2402,6 +2445,7 @@ function lessonWidget(box, student, editable) {
     : "✓ орсон · ✗ тасалсан · Ч чөлөөтэй · Ө өвчтэй. Хичээл дээр дарж огноо, тэмдэглэлийг хар.") + " Сүүлийн 24 сарын ирцийг хадгална, график 12 сараар харагдана.");
   const st = el("div", "msg");
   w.append(top, bars, years, sum, cells, detail, legend, st);
+  if (!editable) { bars.style.display = "none"; years.style.display = "none"; prevBtn.style.display = "none"; nextBtn.style.display = "none"; }
   box.append(w);
 
   const cur = () => cache[keyOf(win[sel])] || { marks: {}, info: {} };
@@ -3358,6 +3402,62 @@ $("addForm").addEventListener("submit", async e => {
   btn.disabled = false;
   btn.textContent = "Нэмэх";
 });
+
+// ---- Доод цэс + Face ID / хурууны хээний түгжээ ----
+(function () {
+  const tabs = ["tabHome", "tabChat", "tabGame", "tabMenu"];
+  const setOn = id => tabs.forEach(t => $(t).classList.toggle("on", t === id));
+  $("tabHome").addEventListener("click", () => { setOn("tabHome"); $("chatPanel").classList.remove("open"); $("menuSheet").classList.remove("open"); window.scrollTo(0, 0); });
+  $("tabChat").addEventListener("click", () => { $("menuSheet").classList.remove("open"); openChatPanel(); });
+  $("tabGame").addEventListener("click", () => { $("menuSheet").classList.remove("open"); openGame(); });
+  $("tabMenu").addEventListener("click", () => {
+    $("miMusic").style.display = $("musicFab").style.display === "none" ? "none" : "";
+    $("miLock").style.display = window.PublicKeyCredential ? "" : "none";
+    paintLockBtn();
+    $("menuSheet").classList.add("open");
+  });
+  $("menuClose").addEventListener("click", () => $("menuSheet").classList.remove("open"));
+  $("menuSheet").addEventListener("click", e => { if (e.target === $("menuSheet")) $("menuSheet").classList.remove("open"); });
+  $("miPhoto").addEventListener("click", () => { $("menuSheet").classList.remove("open"); $("photoInput").click(); });
+  $("miTheme").addEventListener("click", () => $("themeBtn").click());
+  $("miMusic").addEventListener("click", () => { $("menuSheet").classList.remove("open"); $("musicFab").click(); });
+  $("miOut").addEventListener("click", () => { $("menuSheet").classList.remove("open"); $("logoutBtn").click(); });
+  // chat badge-ийг табд шилжүүлнэ
+  $("tabChat").append($("chatBadge"));
+
+  const KEY = "adagioLockId";
+  const b64 = buf => btoa(String.fromCharCode.apply(null, new Uint8Array(buf)));
+  const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  const getId = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+  function paintLockBtn() { $("miLock").textContent = getId() ? "🔓 Face ID түгжээг унтраах" : "🔐 Face ID / хурууны хээгээр түгжих"; }
+  $("miLock").addEventListener("click", async () => {
+    const m = $("miMsg"); m.className = "msg"; m.textContent = "";
+    if (getId()) { try { localStorage.removeItem(KEY); } catch (e) {} paintLockBtn(); m.className = "msg ok"; m.textContent = "Түгжээ унтарлаа."; return; }
+    try {
+      const u = auth.currentUser;
+      const cred = await navigator.credentials.create({ publicKey: {
+        challenge: rnd(32), rp: { name: "Adagio Piano School" },
+        user: { id: rnd(16), name: (u && u.email) || "user", displayName: (u && u.email) || "user" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+        timeout: 60000 } });
+      localStorage.setItem(KEY, b64(cred.rawId));
+      paintLockBtn(); m.className = "msg ok"; m.textContent = "Идэвхжлээ. Апп-аа дахин нээхэд Face ID / хурууны хээ асууна.";
+    } catch (e) { console.error(e); m.className = "msg err"; m.textContent = "Идэвхжүүлж чадсангүй (төхөөрөмж дэмжихгүй эсвэл цуцалсан)."; }
+  });
+  async function unlock() {
+    const id = getId();
+    if (!id) { $("lockScreen").classList.remove("open"); return; }
+    try {
+      await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: "public-key", id: unb64(id) }], userVerification: "required", timeout: 60000 } });
+      $("lockScreen").classList.remove("open");
+    } catch (e) { console.error(e); }
+  }
+  $("lockBtn").addEventListener("click", unlock);
+  $("lockOut").addEventListener("click", async () => { try { localStorage.removeItem(KEY); } catch (e) {} $("lockScreen").classList.remove("open"); try { await signOut(auth); } catch (e) {} });
+  if (getId() && window.PublicKeyCredential) { $("lockScreen").classList.add("open"); setTimeout(unlock, 400); }
+})();
 </script>
 <script>
 (function () {
