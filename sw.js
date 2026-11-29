@@ -1,6 +1,6 @@
 // Adagio Piano School service worker
 // Сүлжээнээс эхлээд шинэ хувилбарыг авна, интернэт байхгүй бол хадгалсан хувилбарыг ашиглана.
-const CACHE = "adagio-v2";
+const CACHE = "adagio-v3";
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
@@ -22,6 +22,8 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   // Firebase болон бусад гадаад хүсэлтийг хөндөхгүй
   if (url.origin !== self.location.origin) return;
+  // Хөгжмийн mp3 (том файл, Range хүсэлт) -ийг хөндөхгүй
+  if (url.pathname.indexOf("/music/") !== -1) return;
 
   e.respondWith(
     fetch(req)
