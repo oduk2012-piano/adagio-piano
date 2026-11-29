@@ -423,6 +423,17 @@
   #gmNotes { min-height: 90px; font-family: ui-monospace, Menlo, monospace; }
   .gm-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 
+  #askModal { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 95; background: rgba(18,14,38,.6); align-items: center; justify-content: center; padding: 14px; }
+  #askModal.open { display: flex; }
+  #askModal .bm-title { font-size: 17px; line-height: 1.4; }
+  .askbtns { display: flex; flex-direction: column; gap: 8px; }
+  .cell.leave { background: #F0A92B; border-color: #F0A92B; color: #1B1408; }
+  .cell.sick { background: #4A90D9; border-color: #4A90D9; color: #fff; }
+  .lw .bar-top .nav { padding: 7px 12px; font-size: 13px; }
+  details.kidatt { margin-top: 6px; }
+  .kidbtns { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; margin-top: 4px; }
+  .kidbtns button { padding: 8px 14px; font-size: 14px; }
+
   /* ---- Дэвсгэр хөгжим ---- */
   #musicFab {
     position: fixed; top: max(12px, env(safe-area-inset-top)); right: 120px; z-index: 50;
@@ -631,6 +642,13 @@
     </div>
   </div>
 
+  <div id="askModal" role="dialog" aria-modal="true">
+    <div class="bm-card">
+      <div class="bm-title" id="askText"></div>
+      <div id="askBtns" class="askbtns"></div>
+    </div>
+  </div>
+
   <div id="bankModal" role="dialog" aria-modal="true">
     <div class="bm-card">
       <button id="bmClose" class="bm-x" type="button" aria-label="Хаах">✕</button>
@@ -737,6 +755,7 @@
     <div id="teacherPanel" class="home card" style="display:none">
       <h2>Сурагчид</h2>
       <p class="sub" id="teacherSub"></p>
+      <div id="tNoticeBox" class="list"></div>
       <div id="teacherList" class="list"></div>
       <div id="addKidsBox" class="addkids"></div>
     </div>
@@ -801,6 +820,7 @@
     <div id="parentPanel" class="home card" style="display:none">
       <h2>Миний хүүхдүүд</h2>
       <p class="sub" id="parentSub"></p>
+      <button id="gameBtn2" class="ghost" type="button">🎮 Piano Tiles тоглох</button>
       <div id="noticeBox" class="list"></div>
       <div id="parentList" class="list"></div>
     </div>
@@ -1197,7 +1217,7 @@
         const o = a.createOscillator(), g = a.createGain(), at = a.currentTime + t;
         o.type = "sine"; o.frequency.value = f;
         g.gain.setValueAtTime(0.0001, at);
-        g.gain.linearRampToValueAtTime(0.28, at + 0.01);
+        g.gain.linearRampToValueAtTime(0.6, at + 0.01);
         g.gain.exponentialRampToValueAtTime(0.0001, at + 0.7);
         o.connect(g); g.connect(master);
         o.start(at); o.stop(at + 0.75);
@@ -1210,9 +1230,10 @@
     { id: "kiss", name: "Yiruma — Kiss the Rain", src: "music/kiss-the-rain.mp3" },
     { id: "river", name: "Yiruma — River Flows in You", src: "music/river-flows-in-you.mp3" }
   ];
-  const mus = { track: "ambient", vol: 0.5, on: true };
-  try { Object.assign(mus, JSON.parse(localStorage.getItem("adagio_music") || "{}")); } catch (e) {}
-  const saveMus = () => { try { localStorage.setItem("adagio_music", JSON.stringify(mus)); } catch (e) {} };
+  // Тохиргоог зөвхөн админ өөрчилнө (Firestore settings/music), бусад хэрэглэгчид тогтмол хэмжээгээр сонсоно
+  const mus = { track: "ambient", vol: 0.35, on: true };
+  let musBlocked = false;
+  const saveMus = () => { try { window.adagioMusicSave && window.adagioMusicSave({ track: mus.track, vol: mus.vol, on: mus.on }); } catch (e) {} };
   let musPlaying = false, musAudio = null, musTimer = null, musDelay = null, musStepN = 0, badTrack = null;
   // D A Bm F#m G D G A (тогтмол найрлага), хөвч бүр 8 алхам
   const CH = [[50, 57, 62, 66], [45, 57, 61, 64], [47, 54, 59, 62], [42, 54, 57, 61],
@@ -1241,13 +1262,13 @@
     clearTimeout(musDelay); musDelay = null;
     clearInterval(musTimer); musTimer = null;
     if (musAudio) { try { musAudio.pause(); } catch (e) {} musAudio = null; }
-    if (userOff) { mus.on = false; saveMus(); }
+    if (userOff) mus.on = false;
     paintMus();
   }
   function musPlay(delay) {
     musStop(false);
     const t = TRACKS.find(x => x.id === mus.track) || TRACKS[0];
-    musPlaying = true; mus.on = true; saveMus(); musMsg(""); paintMus();
+    musPlaying = true; mus.on = true; musMsg(""); paintMus();
     const go = () => {
       musDelay = null;
       if (!musPlaying) return;
@@ -1269,7 +1290,7 @@
     if (delay) musDelay = setTimeout(go, delay); else go();
   }
   function musTry() {
-    if (!mus.on || musPlaying || badTrack === mus.track) return;
+    if (musBlocked || !mus.on || musPlaying || badTrack === mus.track) return;
     if (!document.getElementById("appView").classList.contains("show")) return;
     musPlay(0);
   }
@@ -1278,8 +1299,25 @@
     musTry();
   }, true);
   window.adagioMusic = {
-    autostart() { if (mus.on && !musPlaying && badTrack !== mus.track) musPlay(2600); },
-    stop() { musStop(false); }
+    autostart() { if (!musBlocked && mus.on && !musPlaying && badTrack !== mus.track) musPlay(2600); },
+    stop() { musBlocked = true; musStop(false); },
+    enable() { musBlocked = false; },
+    configure(cfg) {
+      if (!cfg) return;
+      const trackChanged = !!cfg.track && cfg.track !== mus.track;
+      const onChanged = typeof cfg.on === "boolean" && cfg.on !== mus.on;
+      if (cfg.track && TRACKS.some(t => t.id === cfg.track)) mus.track = cfg.track;
+      if (typeof cfg.vol === "number") mus.vol = Math.min(1, Math.max(0, cfg.vol));
+      if (typeof cfg.on === "boolean") mus.on = cfg.on;
+      document.querySelectorAll("#musList input").forEach(r => { r.checked = r.value === mus.track; });
+      const v = musEl("musVol"); if (v) v.value = Math.round(mus.vol * 100);
+      if (musAudio) musAudio.volume = mus.vol;
+      if (trackChanged) badTrack = null;
+      if (!mus.on && musPlaying) musStop(false);
+      else if (mus.on && musPlaying && trackChanged) musPlay(0);
+      else if (mus.on && !musPlaying && (onChanged || trackChanged)) musTry();
+      paintMus();
+    }
   };
   (function initMusicUi() {
     const list = musEl("musList");
@@ -1298,11 +1336,13 @@
     const vol = musEl("musVol");
     vol.value = Math.round(mus.vol * 100);
     vol.addEventListener("input", () => {
-      mus.vol = vol.value / 100; saveMus();
+      mus.vol = vol.value / 100;
       if (musAudio) musAudio.volume = mus.vol;
     });
+    vol.addEventListener("change", saveMus);
     musEl("musToggle").addEventListener("click", () => {
       if (musPlaying) musStop(true); else { badTrack = null; musPlay(0); }
+      saveMus();
     });
     const panel = musEl("musicPanel"), fab = musEl("musicFab");
     fab.addEventListener("click", () => panel.classList.toggle("open"));
@@ -1556,6 +1596,7 @@ onAuthStateChanged(auth, async user => {
     stopChat();
     try { window.adagioMusic && window.adagioMusic.stop(); $("musicPanel").classList.remove("open"); } catch (_) {}
     if (noticesUnsub) { noticesUnsub(); noticesUnsub = null; }
+    if (musicUnsub) { musicUnsub(); musicUnsub = null; }
     if (lockUnsub) { lockUnsub(); lockUnsub = null; }
     clearTimeout(lockTimer);
     $("lockedCard").style.display = "none";
@@ -1599,6 +1640,7 @@ onAuthStateChanged(auth, async user => {
   $("parentPanel").style.display = role === "parent" ? "" : "none";
   initChat(user, profile, role);
   initNotices(user, role);
+  watchMusic(user, role);
   $("pianoZone").style.display = role === "parent" ? "none" : "contents";
 
   refreshLists = () => {
@@ -1612,7 +1654,22 @@ onAuthStateChanged(auth, async user => {
 });
 let refreshLists = () => {};
 
-// ---- Сурагчийн эрх түр хаагдсан эсэх (эцэг эх хаана) ----
+// ---- Дэвсгэр хөгжим: админ тохируулна, бүх хэрэглэгч адилхан сонсоно ----
+let musicUnsub = null;
+function watchMusic(user, role) {
+  if (musicUnsub) { musicUnsub(); musicUnsub = null; }
+  try { window.adagioMusic && window.adagioMusic.enable(); } catch (_) {}
+  window.adagioMusicSave = role === "admin"
+    ? cfg => setDoc(doc(db, "settings", "music"), Object.assign({}, cfg, { updatedAt: serverTimestamp() })).catch(e => console.error(e))
+    : null;
+  musicUnsub = onSnapshot(doc(db, "settings", "music"), sn => {
+    if (!sn.exists()) return;
+    const d = sn.data();
+    try { window.adagioMusic.configure({ track: d.track, vol: d.vol, on: d.on }); } catch (_) {}
+  }, err => console.error(err));
+}
+
+// ---- Сурагчийн эрх түр хаагдсан эсэх (админ хаана) ----
 let lockUnsub = null, lockTimer = null;
 function watchLock(user, role, profile) {
   if (lockUnsub) { lockUnsub(); lockUnsub = null; }
@@ -1620,7 +1677,7 @@ function watchLock(user, role, profile) {
   const until = role === "student" && profile ? Number(profile.lockedUntil || 0) : 0;
   const locked = until > Date.now();
   $("lockedCard").style.display = locked ? "" : "none";
-  $("musicFab").style.display = locked ? "none" : "";
+  $("musicFab").style.display = (locked || role !== "admin") ? "none" : "";
   if (locked) {
     ["teacherPanel", "bankPanel", "lessonPanel", "studentLessonPanel", "studentPanel", "parentPanel", "adminPanel"]
       .forEach(id => { $(id).style.display = "none"; });
@@ -2167,9 +2224,27 @@ $("bankForm").addEventListener("submit", async e => {
 const MONTHS = ["1","2","3","4","5","6","7","8","9","10","11","12"];
 function ymId(sid, y, m) { return sid + "_" + y + "-" + String(m).padStart(2, "0"); }
 function countMarks(marks) {
-  const r = { done: 0, absent: 0 };
-  Object.keys(marks || {}).forEach(k => { if (marks[k] === "done") r.done++; else if (marks[k] === "absent") r.absent++; });
+  const r = { done: 0, absent: 0, leave: 0, sick: 0 };
+  Object.keys(marks || {}).forEach(k => { if (r[marks[k]] !== undefined) r[marks[k]]++; });
   return r;
+}
+const MARK_SYM = { done: "✓", absent: "✗", leave: "Ч", sick: "Ө" };
+const MARK_NEXT = { "": "done", done: "absent", absent: "leave", leave: "sick", sick: "" };
+
+// Сонголттой асуулт (Promise -> товчны индекс)
+function askChoice(text, labels) {
+  return new Promise(resolve => {
+    const m = $("askModal"), box = $("askBtns");
+    $("askText").textContent = text;
+    box.textContent = "";
+    labels.forEach((lb, i) => {
+      const b = el("button", i === 0 ? null : "ghost", lb);
+      b.type = "button";
+      b.addEventListener("click", () => { m.classList.remove("open"); resolve(i); });
+      box.append(b);
+    });
+    m.classList.add("open");
+  });
 }
 
 // Сүүлийн 24 сар (өнөөдрөөс 23 сарын өмнөөс энэ сар хүртэл)
@@ -2188,44 +2263,51 @@ function lessonWidget(box, student, editable) {
   box.textContent = "";
   const win = monthWindow();
   let sel = 23;            // сонгосон сар (цонхны индекс)
+  let page = 0;            // 0 = сүүлийн 12 сар, 1 = түүнээс өмнөх 12 сар
   let cache = {};          // "ЖЖЖЖ-СС" -> { marks, info }
   let loading = false;
   let selected = 0;        // сонгосон хичээлийн дугаар
 
   const w = el("div", "lw");
   const top = el("div", "bar-top");
+  const prevBtn = el("button", "ghost nav", "◀ Өмнөх 12 сар");
+  const nextBtn = el("button", "ghost nav", "Дараах 12 сар ▶");
+  prevBtn.type = "button"; nextBtn.type = "button";
   const mSel = el("select");
   for (let i = 23; i >= 0; i--) mSel.append(new Option(win[i].y + " оны " + win[i].m + "-р сар", i));
   mSel.value = sel;
-  top.append(mSel);
+  top.append(prevBtn, nextBtn, mSel);
   const bars = el("div", "bars");
   const years = el("div", "years");
   const sum = el("div", "sum");
   const cells = el("div", "cells");
   const detail = el("div", "ldetail");
   const legend = el("div", "legend", (editable
-    ? "Дарах бүрт: хоосон → ✓ орсон → ✗ тасалсан → хоосон. Сонгосон хичээлийн огноо, тэмдэглэлийг доор бичнэ."
-    : "✓ орсон · ✗ тасалсан. Хичээл дээр дарж огноо, тэмдэглэлийг хар.") + " Сүүлийн 24 сарын ирцийг хадгална.");
+    ? "Дарах бүрт: хоосон → ✓ орсон → ✗ тасалсан → Ч чөлөөтэй → Ө өвчтэй → хоосон. Сонгосон хичээлийн огноо, тэмдэглэлийг доор бичнэ."
+    : "✓ орсон · ✗ тасалсан · Ч чөлөөтэй · Ө өвчтэй. Хичээл дээр дарж огноо, тэмдэглэлийг хар.") + " Сүүлийн 24 сарын ирцийг хадгална, график 12 сараар харагдана.");
   const st = el("div", "msg");
   w.append(top, bars, years, sum, cells, detail, legend, st);
   box.append(w);
 
   const cur = () => cache[keyOf(win[sel])] || { marks: {}, info: {} };
 
-  async function loadAll() {
+  async function ensure(i0, i1) {
+    const need = [];
+    for (let i = i0; i <= i1; i++) if (!(keyOf(win[i]) in cache)) need.push(i);
+    if (!need.length) { paint(); return; }
     loading = true;
     st.className = "msg";
     st.textContent = "Уншиж байна...";
-    cache = {};
+    paint();
     try {
-      const snaps = await Promise.all(win.map(x => getDoc(doc(db, "lessons", ymId(student.id, x.y, x.m)))));
-      snaps.forEach((sn, i) => {
+      const snaps = await Promise.all(need.map(i => getDoc(doc(db, "lessons", ymId(student.id, win[i].y, win[i].m)))));
+      snaps.forEach((sn, k) => {
         const d = sn.exists() ? sn.data() : {};
-        cache[keyOf(win[i])] = { marks: d.marks || {}, info: d.info || {} };
+        cache[keyOf(win[need[k]])] = { marks: d.marks || {}, info: d.info || {} };
       });
       st.textContent = "";
     } catch (err) {
-      win.forEach(x => { cache[keyOf(x)] = { marks: {}, info: {} }; });
+      need.forEach(i => { cache[keyOf(win[i])] = { marks: {}, info: {} }; });
       st.className = "msg err";
       st.textContent = err && err.code === "permission-denied"
         ? "Эрх хүрэхгүй байна. Админ Firestore Rules-ийг шинэчилсэн эсэхийг шалгана уу."
@@ -2235,12 +2317,23 @@ function lessonWidget(box, student, editable) {
     loading = false;
     paint();
   }
+  const pageRange = () => (page ? [0, 11] : [12, 23]);
+  function goPage(pg, newSel) {
+    page = pg;
+    sel = newSel; mSel.value = sel; selected = 0;
+    const [a, b] = pageRange();
+    ensure(a, b);
+  }
 
   function paint() {
     bars.textContent = "";
     years.textContent = "";
     const runs = [];
-    win.forEach((x, i) => {
+    prevBtn.disabled = page === 1;
+    nextBtn.disabled = page === 0;
+    const v0 = page ? 0 : 12;
+    win.slice(v0, v0 + 12).forEach((x, j) => {
+      const i = v0 + j;
       const c = countMarks((cache[keyOf(x)] || {}).marks).done;
       const b = el("div", "b" + (i === sel ? " sel" : ""));
       b.title = x.y + " оны " + x.m + "-р сар: " + c + " хичээл";
@@ -2257,13 +2350,14 @@ function lessonWidget(box, student, editable) {
     const { marks, info } = cur();
     const cnt = countMarks(marks);
     sum.textContent = win[sel].y + " оны " + win[sel].m + "-р сар: орсон " + cnt.done +
-      " · тасалсан " + cnt.absent + " · үлдсэн " + (12 - cnt.done - cnt.absent) + " (12-оос)";
+      " · тасалсан " + cnt.absent + " · чөлөөтэй " + cnt.leave + " · өвчтэй " + cnt.sick +
+      " · үлдсэн " + Math.max(0, 12 - cnt.done - cnt.absent - cnt.leave - cnt.sick) + " (12-оос)";
     cells.textContent = "";
     for (let i = 1; i <= 12; i++) {
       const v = marks[i] || "";
       const inf = info[i] || {};
       const c = el("button", "cell" + (v ? " " + v : "") + (i === selected ? " pick" : "") +
-        (inf.note ? " has" : ""), v === "done" ? "✓" : v === "absent" ? "✗" : String(i));
+        (inf.note ? " has" : ""), MARK_SYM[v] || String(i));
       c.type = "button";
       c.disabled = loading;
       c.addEventListener("click", () => { editable ? toggle(i) : select(i); });
@@ -2324,7 +2418,7 @@ function lessonWidget(box, student, editable) {
     const marks = Object.assign({}, c.marks);
     const info = Object.assign({}, c.info);
     const was = marks[i] || "";
-    const next = was === "" ? "done" : was === "done" ? "absent" : "";
+    const next = MARK_NEXT[was] !== undefined ? MARK_NEXT[was] : "";
     if (next) marks[i] = next; else delete marks[i];
     // Орсон гэж тэмдэглэхэд огноог өнөөдрөөр автоматаар бөглөнө
     if (next === "done" && !(info[i] && info[i].date)) {
@@ -2337,10 +2431,16 @@ function lessonWidget(box, student, editable) {
     paint();
     const ymNow = keyOf(win[sel]);
     persist().then(async ok => {
-      if (ok && editable && next === "done" && (i === 10 || i === 11)) {
-        const r = await sendPayReminder(student, i, ymNow);
-        if (r) { st.className = r.indexOf("явлаа") >= 0 ? "msg ok" : "msg err"; st.textContent = "Хадгалагдлаа · " + r; }
-      }
+      if (!(ok && editable && next === "done" && (i === 11 || i === 12))) return;
+      if (!student.parentId) { st.className = "msg err"; st.textContent = "Хадгалагдлаа · Эцэг эх холбогдоогүй тул төлбөрийн сануулга явсангүй."; return; }
+      if (await payNoticeExists(student, i, ymNow)) return;
+      const pick = await askChoice(i === 12
+        ? "12-р хичээл орж дууслаа. Эцэг эхэд «Төлбөрөө багшид шилжүүлэх үү?» гэсэн сануулга илгээх үү?"
+        : "11-р хичээл орлоо. Эцэг эхэд төлбөрийн сануулга илгээх үү?",
+        ["📨 Илгээх", "Төлбөр орсон — илгээхгүй"]);
+      if (pick !== 0) { st.className = "msg ok"; st.textContent = "Хадгалагдлаа · Сануулга илгээсэнгүй."; return; }
+      const r = await sendPayReminder(student, i, ymNow);
+      if (r) { st.className = r.indexOf("явлаа") >= 0 ? "msg ok" : "msg err"; st.textContent = "Хадгалагдлаа · " + r; }
     });
   }
 
@@ -2353,8 +2453,15 @@ function lessonWidget(box, student, editable) {
     persist();
   }
 
-  mSel.addEventListener("change", () => { sel = Number(mSel.value); selected = 0; paint(); });
-  loadAll();
+  mSel.addEventListener("change", () => {
+    sel = Number(mSel.value); selected = 0;
+    page = sel < 12 ? 1 : 0;
+    const [a, b] = pageRange();
+    ensure(a, b);
+  });
+  prevBtn.addEventListener("click", () => goPage(1, 11));
+  nextBtn.addEventListener("click", () => goPage(0, 23));
+  ensure(12, 23);
 }
 
 // Багшийн хичээлийн самбар: сурагч сонгоно
@@ -2626,39 +2733,61 @@ function lockControls(kid, onDone) {
   return box;
 }
 
-// ---- Эцэг эх: төлбөрийн сануулга (багш 10, 11-р хичээл тэмдэглэхэд ирнэ) ----
+// ---- Төлбөрийн сануулга: багш 11, 12-р хичээл тэмдэглэхэд эцэг эхэд ирнэ; эцэг эх «Ойлголоо» дарахад багшид мэдэгдэнэ ----
 let noticesUnsub = null;
 function initNotices(user, role) {
   if (noticesUnsub) { noticesUnsub(); noticesUnsub = null; }
   $("noticeBox").textContent = "";
-  if (role !== "parent") return;
+  $("tNoticeBox").textContent = "";
+  if (role !== "parent" && role !== "teacher") return;
+  const boxId = role === "parent" ? "noticeBox" : "tNoticeBox";
   noticesUnsub = onSnapshot(query(collection(db, "notices"), where("to", "==", user.uid)), snap => {
-    const box = $("noticeBox");
+    const box = $(boxId);
     box.textContent = "";
     const rows = [];
     snap.forEach(d => rows.push(Object.assign({ id: d.id }, d.data())));
     rows.filter(n => !n.read).forEach(n => {
       const row = el("div", "notice");
-      row.append(el("span", null, "💳 " + (n.text || "Төлбөрийн сануулга")));
-      const b = el("button", "ghost", "Ойлголоо");
+      row.append(el("span", null, (n.kind === "ack" ? "✅ " : "💳 ") + (n.text || "Мэдэгдэл")));
+      const b = el("button", "ghost", role === "parent" ? "Ойлголоо" : "Ок");
       b.type = "button";
       b.addEventListener("click", async () => {
+        b.disabled = true;
         try { await updateDoc(doc(db, "notices", n.id), { read: true }); } catch (e) { console.error(e); }
+        // Эцэг эх ойлгосноо багшид мэдэгдэнэ
+        if (role === "parent" && n.kind === "pay" && n.teacherId) {
+          try {
+            const pn = (myProfile && myProfile.name) || user.email;
+            await setDoc(doc(db, "notices", "ack_" + n.id), {
+              to: n.teacherId, from: user.uid, studentId: n.studentId || "", studentName: n.studentName || "",
+              teacherId: n.teacherId, teacherName: n.teacherName || "", kind: "ack", n: n.n || 0, ym: n.ym || "",
+              text: pn + " (" + (n.studentName || "сурагч") + "-ийн эцэг эх) төлбөрийн сануулгыг ойлголоо.",
+              createdAt: serverTimestamp(), read: false
+            });
+          } catch (e) { console.error(e); }
+        }
       });
       row.append(b);
       box.append(row);
     });
     const fresh = snap.docChanges().filter(c => c.type === "added" && !c.doc.data().read);
     if (fresh.length) {
-      const t = fresh[0].doc.data().text || "Төлбөрийн сануулга";
-      toast("💳 Төлбөрийн сануулга", t, null);
+      const f = fresh[0].doc.data();
+      const t = f.text || "Мэдэгдэл";
+      const ttl = f.kind === "ack" ? "✅ Эцэг эх ойлголоо" : "💳 Төлбөрийн сануулга";
+      toast(ttl, t, null);
       chime();
-      try { if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification("💳 Төлбөрийн сануулга", { body: t }); } catch (_) {}
+      try { if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification(ttl, { body: t }); } catch (_) {}
     }
   }, err => console.error(err));
 }
 
-// Багш: 10, 11-р хичээл орсон гэж тэмдэглэхэд эцэг эхэд сануулга явуулна
+async function payNoticeExists(student, n, ym) {
+  try { return (await getDoc(doc(db, "notices", "pay_" + student.id + "_" + ym + "_" + n))).exists(); }
+  catch (_) { return false; }
+}
+
+// Багш: 11, 12-р хичээл орсон үед эцэг эхэд төлбөрийн сануулга явуулна
 async function sendPayReminder(student, n, ym) {
   if (!student.parentId) return "Эцэг эх холбогдоогүй тул төлбөрийн сануулга явсангүй.";
   const me = auth.currentUser;
@@ -2672,11 +2801,14 @@ async function sendPayReminder(student, n, ym) {
       if (bs.exists()) { const b = bs.data(); bankTxt = " Данс: " + b.bankName + " " + b.account + " (" + b.holder + ")" + (b.phone ? ", утас " + b.phone : "") + "."; }
     } catch (_) {}
     const tname = (myProfile && myProfile.name) || me.email;
+    const nm = student.name || "Сурагч";
+    const text = n === 12
+      ? nm + "-ийн пиано хичээлийн 12 орол орж дууссан байна. Та төлбөрийг " + tname + " багшид шилжүүлэх үү?" + bankTxt
+      : nm + "-ийн " + n + "-р хичээл боллоо. Удахгүй 12 хичээл дуусна — сарын төлбөрөө " + tname + " багшид шилжүүлнэ үү." + bankTxt;
     await setDoc(ref, {
-      to: student.parentId, studentId: student.id, studentName: student.name || "",
+      to: student.parentId, studentId: student.id, studentName: nm,
       teacherId: me.uid, teacherName: tname, kind: "pay", n, ym,
-      text: (student.name || "Сурагч") + "-ийн " + n + "-р хичээл боллоо. Сарын төлбөрөө " + tname + " багшид шилжүүлнэ үү." + bankTxt,
-      createdAt: serverTimestamp(), read: false
+      text, createdAt: serverTimestamp(), read: false
     });
     return "Эцэг эхэд төлбөрийн сануулга явлаа 💳";
   } catch (err) {
@@ -2710,8 +2842,24 @@ async function loadParentHome(uid) {
       it.append(left);
       it.classList.add("wrap");
       if (Number(r.lockedUntil || 0) > Date.now()) it.append(el("small", null, "🔒 Админ сурагчийн эрхийг түр хаасан байна"));
-      const holder = el("div", "full");
-      it.append(holder);
+      if (r.teacherId) {
+        const kb = el("div", "kidbtns");
+        const cb = el("button", null, "💬 " + (r.teacherName || "Багш") + " багштай чатлах");
+        cb.type = "button";
+        cb.addEventListener("click", () => {
+          if (!chatUser || !chatProfile) return;
+          openChatPanel();
+          startTeacherChat(chatUser, chatProfile, r.teacherId, r.teacherName || "Багш");
+        });
+        kb.append(cb);
+        it.append(kb);
+      }
+      const det = el("details", "grp full kidatt");
+      det.open = true;
+      det.append(el("summary", null, "📅 " + (r.name || "Хүүхэд") + " — хичээлийн ирц (12 хичээл)"));
+      const holder = el("div");
+      det.append(holder);
+      it.append(det);
       lessonWidget(holder, r, false);
       list.appendChild(it);
     });
@@ -3005,7 +3153,7 @@ $("gmAgain").addEventListener("click", gameStart);
 function gameMenu() { gameStop(); $("gmPlay").style.display = "none"; $("gmMenu").style.display = ""; updateSongInfo(); }
 $("gmMenuBtn").addEventListener("click", gameMenu);
 $("gmClose").addEventListener("click", () => { gameStop(); $("gameModal").classList.remove("open"); });
-$("gameBtn").addEventListener("click", async () => {
+async function openGame() {
   try {
     $("gameModal").classList.add("open");
     try { window.adagio.unlock(); } catch (_) {}
@@ -3017,7 +3165,9 @@ $("gameBtn").addEventListener("click", async () => {
     console.error(err);
     alert("Тоглоом нээхэд алдаа: " + (err && err.message ? err.message : err));
   }
-});
+}
+$("gameBtn").addEventListener("click", openGame);
+$("gameBtn2").addEventListener("click", openGame);
 
 $("gmForm").addEventListener("submit", async e => {
   e.preventDefault();
