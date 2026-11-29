@@ -472,6 +472,39 @@
   #lockScreen { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 300; background: var(--bg); align-items: center; justify-content: center; flex-direction: column; gap: 18px; padding: 20px; text-align: center; }
   #lockScreen.open { display: flex; }
   #lockScreen img { width: 180px; max-width: 60vw; }
+  .gmodal { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 88; background: rgba(0,0,0,.7); align-items: center; justify-content: center; padding: 10px; overflow-y: auto; }
+  #gxModal { z-index: 89; }
+  .gmodal.open { display: flex; }
+  .gmodal .card { width: min(100%, 440px); margin: auto; display: flex; flex-direction: column; gap: 10px; }
+  .gmodal .mi { text-align: left; background: var(--soft); color: var(--ink); box-shadow: none; border: 1px solid var(--line); font-size: 17px; padding: 14px; }
+  #gxBody { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  #gxBody .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .tcv { width: min(100%, 240px); border-radius: 10px; touch-action: none; }
+  .tctl { display: flex; gap: 8px; }
+  .tctl button { width: 52px; height: 52px; padding: 0; font-size: 22px; }
+  .bd8, .bd10 { display: grid; width: min(100%, 400px); border: 2px solid var(--line); }
+  .bd8 { grid-template-columns: repeat(8, 1fr); }
+  .bd10 { grid-template-columns: repeat(10, 1fr); }
+  .sq { aspect-ratio: 1; padding: 0; border: 0; border-radius: 0; box-shadow: none; display: flex; align-items: center; justify-content: center; font-size: 30px; line-height: 1; position: relative; }
+  .bd10 .sq { font-size: 18px; }
+  .sq.lt { background: #E8D9BD; color: #111; }
+  .sq.dk { background: #7A5A3A; color: #111; }
+  .sq.sel { outline: 3px solid #F0C05A; outline-offset: -3px; }
+  .sq.mv::after { content: ""; position: absolute; width: 30%; height: 30%; border-radius: 50%; background: rgba(30,158,90,.75); }
+  .pc { width: 78%; height: 78%; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .pc.pw { background: #FBF4E3; border: 2px solid #B9A57A; color: #7A5A3A; }
+  .pc.pb { background: #1B1408; border: 2px solid #000; color: #F0C05A; }
+  .galbtns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .galbtns button { padding: 6px 12px; font-size: 13px; }
+  .galgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .alb { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 8px; background: var(--soft); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+  .alb .ic { font-size: 40px; }
+  .galphotos { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .gp { margin: 0; position: relative; }
+  .gp img { width: 100%; border-radius: 14px; display: block; cursor: pointer; }
+  .gp figcaption { font-size: 13px; opacity: .75; padding: 4px 2px; }
+  .gp .gdel { position: absolute; top: 8px; right: 8px; padding: 2px 9px; background: rgba(0,0,0,.6); color: #fff; box-shadow: none; }
+  #gameBtn, #gameBtn2 { display: none !important; }
   /* ---- Дэвсгэр хөгжим ---- */
   #musicFab {
     position: fixed; top: max(12px, env(safe-area-inset-top)); right: 120px; z-index: 50;
@@ -723,6 +756,22 @@
     </div>
   </div>
 
+  <div id="gamesHub" class="gmodal">
+    <div class="card">
+      <div class="sheet-head"><h2>🎮 Тоглоом</h2><button id="ghClose" class="ghost" type="button">✕</button></div>
+      <button id="ghPiano" class="mi" type="button">🎹 Piano Tiles</button>
+      <button id="ghTetris" class="mi" type="button">🧱 Тетрис</button>
+      <button id="ghChess" class="mi" type="button">♟ Шатар</button>
+      <button id="ghDraughts" class="mi" type="button">⚫ Дам (100 нүдтэй)</button>
+    </div>
+  </div>
+  <div id="gxModal" class="gmodal">
+    <div class="card">
+      <div class="sheet-head"><h2 id="gxTitle"></h2><button id="gxClose" class="ghost" type="button">✕</button></div>
+      <div id="gxBody"></div>
+    </div>
+  </div>
+
   <div id="splash" aria-hidden="true"><img src="logo-glow.png" alt=""></div>
 
   <!-- ===== НЭВТРЭХ ХУУДАС ===== -->
@@ -803,6 +852,17 @@
     </div>
 
     <div id="photoMsg"></div>
+
+    <div id="galleryCard" class="card" style="display:none">
+      <div class="sheet-head"><h2 id="galTitle">🖼 Зургийн цомог</h2>
+        <span class="galbtns"><button id="galBack" class="ghost" type="button" style="display:none">←</button>
+        <button id="galNew" class="ghost" type="button" style="display:none">＋ Цомог</button>
+        <button id="galAdd" type="button" style="display:none">＋ Зураг</button>
+        <button id="galDelAlbum" class="ghost danger" type="button" style="display:none">🗑</button></span></div>
+      <input id="galFile" type="file" accept="image/*" multiple style="display:none">
+      <div id="galGrid" class="galgrid"></div>
+      <div id="galMsg" class="msg"></div>
+    </div>
 
     <div id="lockedCard" class="card" style="display:none">
       <h2>🔒 Эрх түр хаагдсан</h2>
@@ -1664,6 +1724,7 @@ onAuthStateChanged(auth, async user => {
   if (signingUp) return;
   if (!user) {
     stopChat();
+    hideGallery();
     try { window.adagioMusic && window.adagioMusic.stop(); $("musicPanel").classList.remove("open"); } catch (_) {}
     if (noticesUnsub) { noticesUnsub(); noticesUnsub = null; }
     if (musicUnsub) { musicUnsub(); musicUnsub = null; }
@@ -1705,12 +1766,13 @@ onAuthStateChanged(auth, async user => {
   $("lessonPanel").style.display = role === "teacher" ? "" : "none";
   $("studentLessonPanel").style.display = role === "student" ? "" : "none";
   if (role === "teacher") initLessonPanel(user.uid);
-  if (role === "student") lessonWidget($("studentLessonBox"), Object.assign({ id: user.uid }, profile), false);
+  if (role === "student") lessonWidget($("studentLessonBox"), Object.assign({ id: user.uid }, profile), false, false);
   $("studentPanel").style.display = role === "student" ? "" : "none";
   $("parentPanel").style.display = role === "parent" ? "" : "none";
   initChat(user, profile, role);
   initNotices(user, role);
   watchMusic(user, role);
+  initGallery(user, role);
   $("pianoZone").style.display = role === "parent" ? "none" : "contents";
 
   refreshLists = () => {
@@ -2417,7 +2479,8 @@ function monthWindow() {
 }
 const keyOf = w => w.y + "-" + String(w.m).padStart(2, "0");
 
-function lessonWidget(box, student, editable) {
+function lessonWidget(box, student, editable, history) {
+  if (history === undefined) history = editable;
   box.textContent = "";
   const win = monthWindow();
   let sel = 23;            // сонгосон сар (цонхны индекс)
@@ -2445,7 +2508,7 @@ function lessonWidget(box, student, editable) {
     : "✓ орсон · ✗ тасалсан · Ч чөлөөтэй · Ө өвчтэй. Хичээл дээр дарж огноо, тэмдэглэлийг хар.") + " Сүүлийн 24 сарын ирцийг хадгална, график 12 сараар харагдана.");
   const st = el("div", "msg");
   w.append(top, bars, years, sum, cells, detail, legend, st);
-  if (!editable) { bars.style.display = "none"; years.style.display = "none"; prevBtn.style.display = "none"; nextBtn.style.display = "none"; }
+  if (!history) { bars.style.display = "none"; years.style.display = "none"; prevBtn.style.display = "none"; nextBtn.style.display = "none"; mSel.style.display = "none"; }
   box.append(w);
 
   const cur = () => cache[keyOf(win[sel])] || { marks: {}, info: {} };
@@ -2988,6 +3051,28 @@ async function loadParentHome(uid) {
     sub.textContent = rows.length ? "Бүртгэлтэй хүүхэд: " + rows.length : "";
     list.textContent = "";
     const banks = await loadBankMap();
+    const tmap = {};
+    rows.forEach(r => { if (r.teacherId) tmap[r.teacherId] = r.teacherName || "Багш"; });
+    const tids = Object.keys(tmap);
+    if (tids.length) {
+      const tc = el("details", "kid");
+      tc.append(el("summary", null, "👩‍🏫 Багшийн мэдээлэл (данс, утас)"));
+      const tb = el("div", "kbody");
+      tc.append(tb);
+      tids.forEach(tid => {
+        tb.append(el("b", null, tmap[tid] + " багш"));
+        tb.append(bankLine(banks[tid] || null, banks.__err, tmap[tid]));
+        const cb = el("button", null, "💬 " + tmap[tid] + " багштай чатлах");
+        cb.type = "button";
+        cb.addEventListener("click", () => {
+          if (!chatUser || !chatProfile) return;
+          openChatPanel();
+          startTeacherChat(chatUser, chatProfile, tid, tmap[tid]);
+        });
+        tb.append(cb);
+      });
+      list.appendChild(tc);
+    }
     rows.forEach(r => {
       const it = el("details", "kid");
       const sm = el("summary");
@@ -2997,29 +3082,12 @@ async function loadParentHome(uid) {
       it.append(body);
       body.append(el("small", null, "Багш: " + (r.teacherName || "Тохируулаагүй")));
       if (Number(r.lockedUntil || 0) > Date.now()) body.append(el("small", null, "🔒 Админ сурагчийн эрхийг түр хаасан байна"));
-      if (r.teacherId) {
-        const kb = el("div", "kidbtns");
-        const cb = el("button", null, "💬 " + (r.teacherName || "Багш") + " багштай чатлах");
-        cb.type = "button";
-        cb.addEventListener("click", () => {
-          if (!chatUser || !chatProfile) return;
-          openChatPanel();
-          startTeacherChat(chatUser, chatProfile, r.teacherId, r.teacherName || "Багш");
-        });
-        kb.append(cb);
-        body.append(kb);
-      }
-      const bd = el("details", "grp full");
-      bd.append(el("summary", null, "💳 Багшийн данс ба утас"));
-      bd.append(r.teacherId ? bankLine(banks[r.teacherId] || null, banks.__err, r.teacherName)
-                            : el("div", "bankline", "Данс: үндсэн багш тохируулаагүй байна"));
-      body.append(bd);
       const det = el("details", "grp full kidatt");
       det.append(el("summary", null, "📅 " + (r.name || "Хүүхэд") + " — хичээлийн ирц"));
       const holder = el("div");
       det.append(holder);
       body.append(det);
-      lessonWidget(holder, r, false);
+      lessonWidget(holder, r, false, false);
       list.appendChild(it);
     });
     if (!rows.length) list.textContent = "Танд хүүхэд холбогдоогүй байна. Админтай холбогдоно уу.";
@@ -3409,7 +3477,7 @@ $("addForm").addEventListener("submit", async e => {
   const setOn = id => tabs.forEach(t => $(t).classList.toggle("on", t === id));
   $("tabHome").addEventListener("click", () => { setOn("tabHome"); $("chatPanel").classList.remove("open"); $("menuSheet").classList.remove("open"); window.scrollTo(0, 0); });
   $("tabChat").addEventListener("click", () => { $("menuSheet").classList.remove("open"); openChatPanel(); });
-  $("tabGame").addEventListener("click", () => { $("menuSheet").classList.remove("open"); openGame(); });
+  $("tabGame").addEventListener("click", () => { $("menuSheet").classList.remove("open"); openGames(); });
   $("tabMenu").addEventListener("click", () => {
     $("miMusic").style.display = $("musicFab").style.display === "none" ? "none" : "";
     $("miLock").style.display = window.PublicKeyCredential ? "" : "none";
@@ -3457,6 +3525,348 @@ $("addForm").addEventListener("submit", async e => {
   $("lockBtn").addEventListener("click", unlock);
   $("lockOut").addEventListener("click", async () => { try { localStorage.removeItem(KEY); } catch (e) {} $("lockScreen").classList.remove("open"); try { await signOut(auth); } catch (e) {} });
   if (getId() && window.PublicKeyCredential) { $("lockScreen").classList.add("open"); setTimeout(unlock, 400); }
+})();
+
+// ================= Тоглоомын цэс: Тетрис, Шатар, Дам (10x10) =================
+(function () {
+  const hub = $("gamesHub"), gx = $("gxModal"), body = $("gxBody");
+  let stopFn = null;
+  window.openGames = function () { try { window.adagio.unlock(); } catch (_) {} hub.classList.add("open"); };
+  $("ghClose").addEventListener("click", () => hub.classList.remove("open"));
+  $("ghPiano").addEventListener("click", () => { hub.classList.remove("open"); openGame(); });
+  $("ghTetris").addEventListener("click", () => launch("🧱 Тетрис", tetris));
+  $("ghChess").addEventListener("click", () => launch("♟ Шатар", chess));
+  $("ghDraughts").addEventListener("click", () => launch("⚫ Дам (100 нүд)", draughts));
+  $("gxClose").addEventListener("click", closeGx);
+  function closeGx() { if (stopFn) { stopFn(); stopFn = null; } gx.classList.remove("open"); body.textContent = ""; }
+  function launch(title, fn) {
+    hub.classList.remove("open");
+    body.textContent = "";
+    $("gxTitle").textContent = title;
+    gx.classList.add("open");
+    stopFn = fn(body) || null;
+  }
+
+  // ---------- ТЕТРИС ----------
+  function tetris(root) {
+    const W = 10, H = 20, S = 24;
+    const SH = { I: [[1,1,1,1]], O: [[1,1],[1,1]], T: [[0,1,0],[1,1,1]], S: [[0,1,1],[1,1,0]], Z: [[1,1,0],[0,1,1]], J: [[1,0,0],[1,1,1]], L: [[0,0,1],[1,1,1]] };
+    const COL = { I: "#4FC3F7", O: "#FFD54F", T: "#BA68C8", S: "#81C784", Z: "#E57373", J: "#7986CB", L: "#FFB74D" };
+    const cv = document.createElement("canvas"); cv.width = W * S; cv.height = H * S; cv.className = "tcv";
+    const ctx = cv.getContext("2d");
+    const info = el("div", "gm-bar"); const sc = el("span", null, "Оноо 0"), ln = el("span", null, "Мөр 0");
+    info.append(sc, ln);
+    const ctl = el("div", "tctl");
+    const mk = (t, f) => { const b = el("button", null, t); b.type = "button"; b.addEventListener("click", f); ctl.append(b); return b; };
+    let board, cur, score, lines, over, timer;
+    const rot = m => m[0].map((_, i) => m.map(r => r[i]).reverse());
+    const fits = (m, x, y) => m.every((r, j) => r.every((v, i) => !v || (x + i >= 0 && x + i < W && y + j < H && (y + j < 0 || !board[y + j][x + i]))));
+    function spawn() {
+      const k = Object.keys(SH)[Math.floor(Math.random() * 7)];
+      cur = { k, m: SH[k], x: Math.floor((W - SH[k][0].length) / 2), y: 0 };
+      if (!fits(cur.m, cur.x, cur.y)) { over = true; draw(); }
+    }
+    function lock() {
+      cur.m.forEach((r, j) => r.forEach((v, i) => { if (v && cur.y + j >= 0) board[cur.y + j][cur.x + i] = cur.k; }));
+      let n = 0;
+      for (let y = H - 1; y >= 0; y--) if (board[y].every(Boolean)) { board.splice(y, 1); board.unshift(Array(W).fill(null)); n++; y++; }
+      if (n) { lines += n; score += [0, 100, 300, 500, 800][n]; sc.textContent = "Оноо " + score; ln.textContent = "Мөр " + lines; restartTimer(); }
+      spawn();
+    }
+    function step() { if (over) return; if (fits(cur.m, cur.x, cur.y + 1)) cur.y++; else lock(); draw(); }
+    function move(dx) { if (!over && fits(cur.m, cur.x + dx, cur.y)) { cur.x += dx; draw(); } }
+    function turn() { if (over) return; const r = rot(cur.m); for (const dx of [0, -1, 1, -2, 2]) if (fits(r, cur.x + dx, cur.y)) { cur.m = r; cur.x += dx; break; } draw(); }
+    function drop() { if (over) return; while (fits(cur.m, cur.x, cur.y + 1)) cur.y++; lock(); draw(); }
+    function draw() {
+      ctx.fillStyle = "#15101f"; ctx.fillRect(0, 0, cv.width, cv.height);
+      const cell = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(x * S + 1, y * S + 1, S - 2, S - 2); };
+      board.forEach((r, y) => r.forEach((v, x) => { if (v) cell(x, y, COL[v]); }));
+      if (!over) cur.m.forEach((r, j) => r.forEach((v, i) => { if (v) cell(cur.x + i, cur.y + j, COL[cur.k]); }));
+      if (over) { ctx.fillStyle = "rgba(0,0,0,.65)"; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = "#fff"; ctx.font = "bold 22px sans-serif"; ctx.textAlign = "center"; ctx.fillText("Дууслаа! " + score, cv.width / 2, cv.height / 2); }
+    }
+    function restartTimer() { clearInterval(timer); timer = setInterval(step, Math.max(110, 650 - Math.floor(lines / 5) * 60)); }
+    function start() { board = Array.from({ length: H }, () => Array(W).fill(null)); score = 0; lines = 0; over = false; sc.textContent = "Оноо 0"; ln.textContent = "Мөр 0"; spawn(); draw(); restartTimer(); }
+    mk("◀", () => move(-1)); mk("⟳", turn); mk("▶", () => move(1)); mk("▼", step); mk("⤓", drop);
+    const nb = el("button", "ghost", "🔄 Шинээр эхлэх"); nb.type = "button"; nb.addEventListener("click", start);
+    root.append(info, cv, ctl, nb);
+    const key = e => { if (!gx.classList.contains("open")) return; const k = e.key; if (k === "ArrowLeft") move(-1); else if (k === "ArrowRight") move(1); else if (k === "ArrowUp") turn(); else if (k === "ArrowDown") step(); else if (k === " ") drop(); else return; e.preventDefault(); };
+    document.addEventListener("keydown", key);
+    start();
+    return () => { clearInterval(timer); document.removeEventListener("keydown", key); };
+  }
+
+  // ---------- ШАТАР ----------
+  function chess(root) {
+    const G = { wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙", bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟" };
+    const VAL = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+    let b, turn, sel, moves, ai = true, done = false;
+    const st = el("div", "gm-info");
+    const bd = el("div", "bd8");
+    const bar = el("div", "row");
+    const mb = el("button", "ghost", "🤖 Компьютертэй"); mb.type = "button";
+    const nb = el("button", "ghost", "🔄 Шинэ тоглоом"); nb.type = "button";
+    bar.append(mb, nb);
+    root.append(st, bd, bar);
+    function init() {
+      b = Array(64).fill(null);
+      const back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
+      for (let i = 0; i < 8; i++) { b[i] = "b" + back[i]; b[8 + i] = "bP"; b[48 + i] = "wP"; b[56 + i] = "w" + back[i]; }
+      turn = "w"; sel = null; moves = []; done = false; paint();
+    }
+    const inb = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+    function pseudo(bd2, side) {
+      const out = [];
+      for (let i = 0; i < 64; i++) {
+        const p = bd2[i]; if (!p || p[0] !== side) continue;
+        const r = i >> 3, c = i & 7, t = p[1];
+        const add = (r2, c2, cap) => { if (!inb(r2, c2)) return false; const q = bd2[r2 * 8 + c2]; if (q && q[0] === side) return false; if (cap === 1 && !q) return false; if (cap === 2 && q) return false; out.push([i, r2 * 8 + c2]); return !q; };
+        if (t === "P") {
+          const d = side === "w" ? -1 : 1, start = side === "w" ? 6 : 1;
+          if (inb(r + d, c) && !bd2[(r + d) * 8 + c]) { out.push([i, (r + d) * 8 + c]); if (r === start && !bd2[(r + 2 * d) * 8 + c]) out.push([i, (r + 2 * d) * 8 + c]); }
+          [-1, 1].forEach(dc => add(r + d, c + dc, 1));
+        } else if (t === "N") { [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].forEach(([a, z]) => add(r + a, c + z)); }
+        else if (t === "K") { for (let a = -1; a <= 1; a++) for (let z = -1; z <= 1; z++) if (a || z) add(r + a, c + z); }
+        else {
+          const dirs = t === "B" ? [[1,1],[1,-1],[-1,1],[-1,-1]] : t === "R" ? [[1,0],[-1,0],[0,1],[0,-1]] : [[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
+          dirs.forEach(([a, z]) => { let rr = r + a, cc = c + z; while (add(rr, cc)) { rr += a; cc += z; } });
+        }
+      }
+      return out;
+    }
+    const apply = (bd2, m) => { const n = bd2.slice(); let p = n[m[0]]; if (p[1] === "P" && (m[1] >> 3 === 0 || m[1] >> 3 === 7)) p = p[0] + "Q"; n[m[1]] = p; n[m[0]] = null; return n; };
+    const inCheck = (bd2, side) => { const k = bd2.indexOf(side + "K"); if (k < 0) return true; return pseudo(bd2, side === "w" ? "b" : "w").some(m => m[1] === k); };
+    const legal = (bd2, side) => pseudo(bd2, side).filter(m => !inCheck(apply(bd2, m), side));
+    const evalB = bd2 => { let s = 0; for (let i = 0; i < 64; i++) { const p = bd2[i]; if (!p) continue; const v = VAL[p[1]] + (p[1] === "P" ? (p[0] === "w" ? (6 - (i >> 3)) : ((i >> 3) - 1)) * 6 : 0) + (p[1] !== "K" && p[1] !== "R" ? (3.5 - Math.abs((i >> 3) - 3.5) + 3.5 - Math.abs((i & 7) - 3.5)) * 3 : 0); s += p[0] === "w" ? v : -v; } return s; };
+    function search(bd2, side, depth, a, bt) {
+      const ms = legal(bd2, side);
+      if (!ms.length) return inCheck(bd2, side) ? (side === "w" ? -99999 : 99999) : 0;
+      if (!depth) return evalB(bd2);
+      if (side === "w") { let best = -Infinity; for (const m of ms) { best = Math.max(best, search(apply(bd2, m), "b", depth - 1, a, bt)); a = Math.max(a, best); if (a >= bt) break; } return best; }
+      let best = Infinity; for (const m of ms) { best = Math.min(best, search(apply(bd2, m), "w", depth - 1, a, bt)); bt = Math.min(bt, best); if (a >= bt) break; } return best;
+    }
+    function aiMove() {
+      const ms = legal(b, "b"); if (!ms.length) return;
+      let bestM = null, bestV = Infinity;
+      ms.sort(() => Math.random() - 0.5).forEach(m => { const v = search(apply(b, m), "w", 1, -Infinity, Infinity); if (v < bestV) { bestV = v; bestM = m; } });
+      b = apply(b, bestM); turn = "w"; check(); paint();
+    }
+    function check() {
+      const ms = legal(b, turn);
+      if (!ms.length) { done = true; st.textContent = inCheck(b, turn) ? "Мат! " + (turn === "w" ? "Хар" : "Цагаан") + " ялагдлаа... ялагч: " + (turn === "w" ? "Хар" : "Цагаан") : "Пат — тэнцлээ."; }
+      else st.textContent = (turn === "w" ? "Цагаан" : "Хар") + "-ын нүүдэл" + (inCheck(b, turn) ? " — ШАХ!" : "");
+    }
+    function paint() {
+      bd.textContent = "";
+      if (!done) check();
+      for (let i = 0; i < 64; i++) {
+        const sq = el("button", "sq " + (((i >> 3) + (i & 7)) % 2 ? "dk" : "lt") + (sel === i ? " sel" : "") + (moves.some(m => m[1] === i) ? " mv" : ""), b[i] ? G[b[i]] : "");
+        sq.type = "button";
+        sq.addEventListener("click", () => click(i));
+        bd.append(sq);
+      }
+    }
+    function click(i) {
+      if (done || (ai && turn === "b")) return;
+      const mv = moves.find(m => m[1] === i);
+      if (sel !== null && mv) { b = apply(b, mv); turn = turn === "w" ? "b" : "w"; sel = null; moves = []; check(); paint(); if (ai && !done && turn === "b") setTimeout(aiMove, 250); return; }
+      if (b[i] && b[i][0] === turn) { sel = i; moves = legal(b, turn).filter(m => m[0] === i); } else { sel = null; moves = []; }
+      paint();
+    }
+    mb.addEventListener("click", () => { ai = !ai; mb.textContent = ai ? "🤖 Компьютертэй" : "👥 Хоёр хүн"; init(); });
+    nb.addEventListener("click", init);
+    init();
+  }
+
+  // ---------- ДАМ 10x10 ----------
+  function draughts(root) {
+    let b, turn, sel, opts, ai = true, done = false, forced = [];
+    const st = el("div", "gm-info"), bd = el("div", "bd10"), bar = el("div", "row");
+    const mb = el("button", "ghost", "🤖 Компьютертэй"); mb.type = "button";
+    const nb = el("button", "ghost", "🔄 Шинэ тоглоом"); nb.type = "button";
+    bar.append(mb, nb);
+    root.append(st, bd, bar, el("small", "gm-info", "Албадан идэлт байдаг, хамгийн олныг идэх ёстой. Хаан урт зайд явна."));
+    const inb = (r, c) => r >= 0 && r < 10 && c >= 0 && c < 10;
+    const isW = p => p === "w" || p === "W", isB = p => p === "b" || p === "B", mine = (p, s) => s === "w" ? isW(p) : isB(p), foe = (p, s) => s === "w" ? isB(p) : isW(p);
+    function init() {
+      b = Array(100).fill(null);
+      for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) if ((r + c) % 2) { if (r < 4) b[r * 10 + c] = "b"; else if (r > 5) b[r * 10 + c] = "w"; }
+      turn = "w"; sel = null; opts = []; done = false; paint();
+    }
+    function jumps(bd2, r, c, king, side, caps) {
+      const res = [];
+      [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a, z]) => {
+        let rr = r + a, cc = c + z;
+        if (king) while (inb(rr, cc) && !bd2[rr * 10 + cc]) { rr += a; cc += z; }
+        if (!inb(rr, cc)) return;
+        const i = rr * 10 + cc, p = bd2[i];
+        if (!p || !foe(p, side) || caps.includes(i)) return;
+        let r2 = rr + a, c2 = cc + z;
+        while (inb(r2, c2) && !bd2[r2 * 10 + c2]) { res.push({ cap: i, to: r2 * 10 + c2 }); if (!king) break; r2 += a; c2 += z; }
+      });
+      return res;
+    }
+    function seqs(bd2, from, side) {
+      const piece = bd2[from], king = piece === piece.toUpperCase(), out = [];
+      const b3 = bd2.slice(); b3[from] = null;
+      (function dfs(pos, caps, path) {
+        const js = jumps(b3, Math.floor(pos / 10), pos % 10, king, side, caps);
+        if (!js.length) { if (caps.length) out.push({ from, path, caps, to: pos }); return; }
+        js.forEach(j => dfs(j.to, caps.concat(j.cap), path.concat(j.to)));
+      })(from, [], []);
+      return out;
+    }
+    function allMoves(bd2, side) {
+      let caps = [];
+      for (let i = 0; i < 100; i++) if (bd2[i] && mine(bd2[i], side)) caps = caps.concat(seqs(bd2, i, side));
+      if (caps.length) { const mx = Math.max.apply(null, caps.map(s => s.caps.length)); return caps.filter(s => s.caps.length === mx); }
+      const out = [];
+      for (let i = 0; i < 100; i++) {
+        const p = bd2[i]; if (!p || !mine(p, side)) continue;
+        const r = Math.floor(i / 10), c = i % 10, king = p === p.toUpperCase();
+        [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a, z]) => {
+          if (!king && a !== (side === "w" ? -1 : 1)) return;
+          let rr = r + a, cc = c + z;
+          while (inb(rr, cc) && !bd2[rr * 10 + cc]) { out.push({ from: i, path: [rr * 10 + cc], caps: [], to: rr * 10 + cc }); if (!king) break; rr += a; cc += z; }
+        });
+      }
+      return out;
+    }
+    function play(m) {
+      const p = b[m.from]; b[m.from] = null; m.caps.forEach(i => b[i] = null);
+      const lr = Math.floor(m.to / 10);
+      b[m.to] = (p === "w" && lr === 0) ? "W" : (p === "b" && lr === 9) ? "B" : p;
+      turn = turn === "w" ? "b" : "w"; sel = null; opts = [];
+      const nm = allMoves(b, turn);
+      if (!nm.length) { done = true; st.textContent = "Ялагч: " + (turn === "w" ? "Хар" : "Цагаан") + "!"; }
+      paint();
+      if (!done && ai && turn === "b") setTimeout(aiPlay, 350);
+    }
+    function aiPlay() {
+      const ms = allMoves(b, "b"); if (!ms.length) return;
+      const sc = m => m.caps.length * 10 + Math.floor(m.to / 10) * 0.8 + (b[m.from] === "b" && Math.floor(m.to / 10) === 9 ? 6 : 0) + ((m.to % 10 === 0 || m.to % 10 === 9) ? 1 : 0) + Math.random() * 2;
+      ms.sort((x, y) => sc(y) - sc(x)); play(ms[0]);
+    }
+    function paint() {
+      bd.textContent = "";
+      if (!done) st.textContent = (turn === "w" ? "Цагаан" : "Хар") + "-ын нүүдэл";
+      for (let i = 0; i < 100; i++) {
+        const r = Math.floor(i / 10), c = i % 10, dark = (r + c) % 2 === 1;
+        const sq = el("button", "sq " + (dark ? "dk" : "lt") + (sel === i ? " sel" : "") + (opts.some(m => m.to === i) ? " mv" : ""));
+        sq.type = "button";
+        if (b[i]) { const pc = el("span", "pc " + (isW(b[i]) ? "pw" : "pb"), b[i] === b[i].toUpperCase() ? "♛" : ""); sq.append(pc); }
+        if (dark) sq.addEventListener("click", () => click(i));
+        bd.append(sq);
+      }
+    }
+    function click(i) {
+      if (done || (ai && turn === "b")) return;
+      const all = allMoves(b, turn);
+      const mv = opts.find(m => m.to === i);
+      if (sel !== null && mv) { play(mv); return; }
+      if (b[i] && mine(b[i], turn)) { sel = i; opts = all.filter(m => m.from === i); } else { sel = null; opts = []; }
+      paint();
+    }
+    mb.addEventListener("click", () => { ai = !ai; mb.textContent = ai ? "🤖 Компьютертэй" : "👥 Хоёр хүн"; init(); });
+    nb.addEventListener("click", init);
+    init();
+  }
+})();
+
+// ================= Зургийн цомог (нүүр хуудас) =================
+(function () {
+  let role = null, uid = null, albums = [], openAlbum = null, galUnsub = null;
+  const card = $("galleryCard"), grid = $("galGrid"), title = $("galTitle"), msg = $("galMsg");
+  const canEdit = () => role === "admin" || role === "teacher";
+  window.initGallery = function (user, r) {
+    role = r; uid = user.uid; openAlbum = null;
+    card.style.display = r ? "" : "none";
+    if (r) loadAlbums();
+  };
+  window.hideGallery = function () { card.style.display = "none"; grid.textContent = ""; };
+  async function loadAlbums() {
+    openAlbum = null; msg.textContent = "";
+    title.textContent = "🖼 Зургийн цомог";
+    $("galBack").style.display = "none";
+    $("galNew").style.display = canEdit() ? "" : "none";
+    $("galAdd").style.display = "none";
+    grid.className = "galgrid"; grid.textContent = "Уншиж байна...";
+    try {
+      const snap = await getDocs(collection(db, "albums"));
+      albums = []; snap.forEach(d => albums.push(Object.assign({ id: d.id }, d.data())));
+      albums.sort((a, b) => ((b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0)));
+      grid.textContent = "";
+      if (!albums.length) grid.append(el("p", "hint", canEdit() ? "Цомог байхгүй. «＋ Цомог» дарж үүсгэнэ үү." : "Одоохондоо зураг оруулаагүй байна."));
+      albums.forEach(a => {
+        const t = el("button", "alb");
+        t.type = "button";
+        t.append(el("span", "ic", "📁"), el("b", null, a.name || "Цомог"));
+        t.addEventListener("click", () => showAlbum(a));
+        grid.append(t);
+      });
+    } catch (e) { console.error(e); grid.textContent = e.code === "permission-denied" ? "Эрх алга (Rules-д albums, photos нэмж Publish хийнэ үү)." : "Цомог ачаалж чадсангүй."; }
+  }
+  async function showAlbum(a) {
+    openAlbum = a; msg.textContent = "";
+    title.textContent = "📁 " + (a.name || "Цомог");
+    $("galBack").style.display = "";
+    $("galNew").style.display = "none";
+    $("galAdd").style.display = canEdit() ? "" : "none";
+    $("galDelAlbum").style.display = role === "admin" ? "" : "none";
+    grid.className = "galphotos"; grid.textContent = "Уншиж байна...";
+    try {
+      const snap = await getDocs(query(collection(db, "photos"), where("album", "==", a.id), limit(60)));
+      const ps = []; snap.forEach(d => ps.push(Object.assign({ id: d.id }, d.data())));
+      ps.sort((x, y) => ((y.createdAt && y.createdAt.toMillis ? y.createdAt.toMillis() : 0) - (x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : 0)));
+      grid.textContent = "";
+      if (!ps.length) grid.append(el("p", "hint", "Зураг алга."));
+      ps.forEach(p => {
+        const f = el("figure", "gp");
+        const im = el("img"); im.src = p.data; im.alt = "";
+        im.addEventListener("click", () => { const w = window.open(); if (w) w.document.write('<body style="margin:0;background:#000"><img src="' + p.data + '" style="max-width:100%;display:block;margin:auto">'); });
+        f.append(im);
+        if (p.caption) f.append(el("figcaption", null, p.caption));
+        if (role === "admin" || p.createdBy === uid) {
+          const rm = el("button", "gdel", "✕"); rm.type = "button";
+          rm.addEventListener("click", async () => { if (!confirm("Зургийг устгах уу?")) return; try { await deleteDoc(doc(db, "photos", p.id)); showAlbum(a); } catch (e) { console.error(e); } });
+          f.append(rm);
+        }
+        grid.append(f);
+      });
+    } catch (e) { console.error(e); grid.textContent = "Зураг ачаалж чадсангүй."; }
+  }
+  $("galBack").addEventListener("click", () => { $("galDelAlbum").style.display = "none"; loadAlbums(); });
+  $("galNew").addEventListener("click", async () => {
+    const n = (prompt("Цомгийн нэр:") || "").trim();
+    if (!n) return;
+    try { await addDoc(collection(db, "albums"), { name: n.slice(0, 40), createdBy: uid, createdAt: serverTimestamp() }); loadAlbums(); }
+    catch (e) { console.error(e); msg.className = "msg err"; msg.textContent = "Цомог үүсгэж чадсангүй."; }
+  });
+  $("galDelAlbum").addEventListener("click", async () => {
+    if (!openAlbum || !confirm("Цомгийг бүх зурагтай нь устгах уу?")) return;
+    try {
+      const snap = await getDocs(query(collection(db, "photos"), where("album", "==", openAlbum.id), limit(200)));
+      await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
+      await deleteDoc(doc(db, "albums", openAlbum.id));
+      $("galDelAlbum").style.display = "none"; loadAlbums();
+    } catch (e) { console.error(e); msg.className = "msg err"; msg.textContent = "Устгаж чадсангүй."; }
+  });
+  $("galAdd").addEventListener("click", () => $("galFile").click());
+  $("galFile").addEventListener("change", async e => {
+    const files = Array.from(e.target.files || []); e.target.value = "";
+    if (!files.length || !openAlbum) return;
+    msg.className = "msg ok"; let ok = 0;
+    for (const f of files) {
+      msg.textContent = "Илгээж байна " + (ok + 1) + "/" + files.length + "...";
+      try {
+        let d = await photoToDataUrl(f, 1000);
+        if (d.length > 650000) d = await photoToDataUrl(f, 700);
+        if (d.length > 740000) continue;
+        await addDoc(collection(db, "photos"), { album: openAlbum.id, data: d, caption: "", createdBy: uid, createdAt: serverTimestamp() });
+        ok++;
+      } catch (err) { console.error(err); }
+    }
+    msg.textContent = ok + " зураг нэмэгдлээ."; showAlbum(openAlbum);
+  });
 })();
 </script>
 <script>
