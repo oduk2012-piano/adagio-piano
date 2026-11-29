@@ -494,6 +494,17 @@
   .pc { width: 78%; height: 78%; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; }
   .pc.pw { background: #FBF4E3; border: 2px solid #B9A57A; color: #7A5A3A; }
   .pc.pb { background: #1B1408; border: 2px solid #000; color: #F0C05A; }
+  .cttabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cttabs button { padding: 6px 12px; font-size: 13px; }
+  .cttabs button.on { background: linear-gradient(180deg, var(--gold-1), var(--gold-2)); color: #1B1408; border-color: transparent; }
+  #ctForm { display: flex; flex-direction: column; gap: 8px; }
+  #ctForm textarea { font: inherit; padding: 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--soft); color: var(--ink); resize: vertical; }
+  .ct { border: 1px solid var(--line); background: var(--soft); border-radius: 14px; padding: 12px; margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .ct b { font-size: 16px; }
+  .ctinfo { white-space: pre-wrap; font-size: 14px; }
+  .ctvote { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ctvote span { width: 100%; font-size: 13px; opacity: .75; }
+  .ctres { font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
   .galbtns { display: flex; gap: 6px; flex-wrap: wrap; }
   .galbtns button { padding: 6px 12px; font-size: 13px; }
   .galgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
@@ -852,6 +863,21 @@
     </div>
 
     <div id="photoMsg"></div>
+
+    <div id="contestCard" class="card" style="display:none">
+      <div class="sheet-head"><h2>🏆 Тэмцээн</h2><button id="ctNew" class="ghost" type="button" style="display:none">＋ Нэмэх</button></div>
+      <div id="ctTabs" class="cttabs"></div>
+      <form id="ctForm" style="display:none" autocomplete="off">
+        <select id="ctCat"><option value="region">Бүсийн тэмцээн</option><option value="named">Нэрэмжит тэмцээн</option><option value="national">Улсын тэмцээн</option><option value="intl">Олон улсын тэмцээн</option></select>
+        <input id="ctTitle" type="text" maxlength="80" placeholder="Тэмцээний нэр" required>
+        <input id="ctDate" type="text" maxlength="40" placeholder="Огноо (жишээ: 2026-12-20)">
+        <input id="ctPlace" type="text" maxlength="80" placeholder="Байршил">
+        <textarea id="ctInfo" maxlength="1500" rows="4" placeholder="Дэлгэрэнгүй: нөхцөл, бүртгэл, төлбөр, хугацаа..."></textarea>
+        <button type="submit">Нийтлэх</button>
+      </form>
+      <div id="ctList"></div>
+      <div id="ctMsg" class="msg"></div>
+    </div>
 
     <div id="galleryCard" class="card" style="display:none">
       <div class="sheet-head"><h2 id="galTitle">🖼 Зургийн цомог</h2>
@@ -1725,6 +1751,7 @@ onAuthStateChanged(auth, async user => {
   if (!user) {
     stopChat();
     hideGallery();
+    hideContests();
     try { window.adagioMusic && window.adagioMusic.stop(); $("musicPanel").classList.remove("open"); } catch (_) {}
     if (noticesUnsub) { noticesUnsub(); noticesUnsub = null; }
     if (musicUnsub) { musicUnsub(); musicUnsub = null; }
@@ -1773,6 +1800,7 @@ onAuthStateChanged(auth, async user => {
   initNotices(user, role);
   watchMusic(user, role);
   initGallery(user, role);
+  initContests(user, role);
   $("pianoZone").style.display = role === "parent" ? "none" : "contents";
 
   refreshLists = () => {
@@ -3867,6 +3895,107 @@ $("addForm").addEventListener("submit", async e => {
     }
     msg.textContent = ok + " зураг нэмэгдлээ."; showAlbum(openAlbum);
   });
+})();
+
+// ================= Тэмцээн (нүүр хуудас) =================
+(function () {
+  const CATS = { region: "Бүсийн", named: "Нэрэмжит", national: "Улсын", intl: "Олон улсын" };
+  let role = null, uid = null, cat = "region", list = [], myVotes = {};
+  const card = $("contestCard"), box = $("ctList"), tabs = $("ctTabs"), msg = $("ctMsg");
+  const staff = () => role === "admin" || role === "teacher";
+  const ms = t => (t && t.toMillis ? t.toMillis() : 0);
+  window.initContests = function (user, r) {
+    role = r; uid = user.uid;
+    card.style.display = r ? "" : "none";
+    $("ctNew").style.display = staff() ? "" : "none";
+    $("ctForm").style.display = "none";
+    if (r) load();
+  };
+  window.hideContests = function () { card.style.display = "none"; box.textContent = ""; };
+  tabs.textContent = "";
+  Object.keys(CATS).forEach(k => {
+    const b = el("button", "ghost", CATS[k]); b.type = "button"; b.dataset.k = k;
+    b.addEventListener("click", () => { cat = k; paint(); });
+    tabs.append(b);
+  });
+  $("ctNew").addEventListener("click", () => { $("ctForm").style.display = $("ctForm").style.display === "none" ? "" : "none"; $("ctCat").value = cat; });
+  $("ctForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const title = $("ctTitle").value.trim();
+    if (!title) return;
+    msg.className = "msg";
+    try {
+      await addDoc(collection(db, "contests"), {
+        cat: $("ctCat").value, title: title.slice(0, 80), date: $("ctDate").value.trim().slice(0, 40),
+        place: $("ctPlace").value.trim().slice(0, 80), info: $("ctInfo").value.trim().slice(0, 1500),
+        createdBy: uid, createdAt: serverTimestamp()
+      });
+      $("ctForm").reset(); $("ctForm").style.display = "none"; cat = $("ctCat").value; load();
+    } catch (err) { console.error(err); msg.className = "msg err"; msg.textContent = err.code === "permission-denied" ? "Эрх алга (Rules-д contests нэмж Publish хийнэ үү)." : "Хадгалж чадсангүй."; }
+  });
+  async function load() {
+    box.textContent = "Уншиж байна...";
+    try {
+      const snap = await getDocs(collection(db, "contests"));
+      list = []; snap.forEach(d => list.push(Object.assign({ id: d.id }, d.data())));
+      list.sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
+      myVotes = {};
+      if (role === "parent") {
+        await Promise.all(list.map(async c => { try { const v = await getDoc(doc(db, "contests", c.id, "votes", uid)); if (v.exists()) myVotes[c.id] = v.data().choice; } catch (e) { /* ignore */ } }));
+      }
+      paint();
+    } catch (e) { console.error(e); box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules-д contests нэмж Publish хийнэ үү)." : "Тэмцээн ачаалж чадсангүй."; }
+  }
+  function paint() {
+    Array.from(tabs.children).forEach(b => b.classList.toggle("on", b.dataset.k === cat));
+    box.textContent = "";
+    const items = list.filter(c => c.cat === cat);
+    if (!items.length) { box.append(el("p", "hint", "Энэ ангилалд тэмцээн алга.")); return; }
+    items.forEach(c => {
+      const it = el("div", "ct");
+      it.append(el("b", null, c.title || "Тэмцээн"));
+      const meta = [c.date && "📅 " + c.date, c.place && "📍 " + c.place].filter(Boolean).join("  ·  ");
+      if (meta) it.append(el("small", null, meta));
+      if (c.info) it.append(el("div", "ctinfo", c.info));
+      if (role === "parent") {
+        const row = el("div", "ctvote");
+        row.append(el("span", null, "Таны хүүхэд оролцох уу?"));
+        [["yes", "✅ Оролцоно"], ["no", "❌ Оролцохгүй"]].forEach(([k, t]) => {
+          const b = el("button", myVotes[c.id] === k ? "" : "ghost", t); b.type = "button";
+          b.addEventListener("click", async () => {
+            try {
+              await setDoc(doc(db, "contests", c.id, "votes", uid), { uid, name: (myProfile && myProfile.name) || "Эцэг эх", choice: k, at: serverTimestamp() });
+              myVotes[c.id] = k; paint();
+            } catch (e) { console.error(e); msg.className = "msg err"; msg.textContent = "Санал өгч чадсангүй (Rules шалгана уу)."; }
+          });
+          row.append(b);
+        });
+        it.append(row);
+      }
+      if (staff()) {
+        const res = el("div", "ctres");
+        const sb = el("button", "ghost", "📊 Оролцоо харах"); sb.type = "button";
+        sb.addEventListener("click", async () => {
+          res.textContent = "Уншиж байна...";
+          try {
+            const vs = await getDocs(collection(db, "contests", c.id, "votes"));
+            const yes = [], no = [];
+            vs.forEach(d => { const v = d.data(); (v.choice === "yes" ? yes : no).push(v.name || "?"); });
+            res.textContent = "";
+            res.append(el("div", null, "✅ Оролцоно: " + yes.length + (yes.length ? " — " + yes.join(", ") : "")));
+            res.append(el("div", null, "❌ Оролцохгүй: " + no.length + (no.length ? " — " + no.join(", ") : "")));
+          } catch (e) { console.error(e); res.textContent = "Уншиж чадсангүй."; }
+        });
+        it.append(sb, res);
+        if (role === "admin" || c.createdBy === uid) {
+          const del = el("button", "ghost danger", "🗑 Устгах"); del.type = "button";
+          del.addEventListener("click", async () => { if (!confirm("Тэмцээнийг устгах уу?")) return; try { await deleteDoc(doc(db, "contests", c.id)); load(); } catch (e) { console.error(e); } });
+          it.append(del);
+        }
+      }
+      box.append(it);
+    });
+  }
 })();
 </script>
 <script>
