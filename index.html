@@ -458,7 +458,16 @@
   .kidbtns button { padding: 8px 14px; font-size: 14px; }
 
   /* ---- Доод цэс (банкны апп шиг) ---- */
-  .topbar .me .cam { display: none; }
+  .topbar .me { display: none; }
+  .topbar { justify-content: center; position: relative; min-height: 58px; }
+  #bellBtn { position: absolute !important; right: 12px; top: 8px; }
+  #hdLogo { height: 40px; }
+  #bellSheet { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 86; background: rgba(0,0,0,.6); align-items: flex-start; justify-content: center; overflow-y: auto; padding: 60px 10px 90px; }
+  #bellSheet.open { display: flex; }
+  #bellSheet .card { width: min(100%, 520px); display: flex; flex-direction: column; gap: 10px; }
+  #bellSheet .bi { padding: 10px 12px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); cursor: pointer; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+  #bellSheet h4 { margin: 6px 0 0; font-size: 14px; opacity: .75; }
+  #bellSheet .none { font-size: 13px; opacity: .6; }
   .topbar .me > div { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
   .topbar .me .who { font-size: 12px; }
   .topbar .me .avatar { width: 34px; height: 34px; font-size: 14px; }
@@ -778,9 +787,17 @@
     <button id="tabGame" type="button"><b>🎮</b>Тоглоом</button>
     <button id="tabMenu" type="button"><b>☰</b>Цэс</button>
   </div>
+  <div id="bellSheet">
+    <div class="card">
+      <div class="sheet-head"><h2>🔔 Мэдэгдэл</h2><button id="bellClose" class="ghost" type="button">✕</button></div>
+      <h4>💬 Шинэ чат</h4><div id="bellChats"></div>
+      <h4>🏆 Тэмцээн, уралдаан</h4><div id="bellContests"></div>
+      <h4>💳 Бусад мэдэгдэл</h4><div id="bellNotices"></div>
+    </div>
+  </div>
   <div id="menuSheet">
     <div class="card">
-      <div class="sheet-head"><h2>Цэс</h2><button id="menuClose" class="ghost" type="button">✕</button></div>
+      <div class="sheet-head"><h2 id="menuTitle">Цэс</h2><button id="menuClose" class="ghost" type="button">✕</button></div>
       <button id="miPhoto" class="mi" type="button">📷 Профайл зураг солих</button>
       <button id="miTheme" class="mi" type="button">🌙 Өдөр / шөнийн горим</button>
       <button id="miMusic" class="mi" type="button" style="display:none">🎵 Дэвсгэр хөгжим (админ)</button>
@@ -873,13 +890,13 @@
         <div><span class="who" id="whoName"></span><span class="role" id="whoRole"></span></div>
         <input id="photoInput" type="file" accept="image/*" style="display:none">
       </div>
-      <img id="hdLogo" src="logo-full.png" alt="Adagio">
+      <img id="hdLogo" src="logo-glow.png" alt="Adagio">
       <button id="bellBtn" type="button" aria-label="Мэдэгдэл">🔔<span id="bellBadge"></span></button>
       <button id="logoutBtn" class="ghost" type="button">Гарах</button>
     </div>
 
     <div id="heroBox" style="display:none"><img id="heroImg" alt=""><div id="heroDots"></div></div>
-    <div id="kidsRow" class="homesec" style="display:none"><h3>Ангилал</h3><div id="kidsScroll" class="hscroll"></div></div>
+    <div id="kidsRow" class="homesec" style="display:none"><h3 id="kidsTitle">Миний хүүхэд</h3><div id="kidsScroll" class="hscroll"></div></div>
     <div id="hiRow" class="homesec" style="display:none"><h3>🔥 Highlight · Тэмцээн, уралдаан</h3><div id="hiScroll" class="hscroll"></div>
 
     </div>
@@ -1912,7 +1929,7 @@ function updateBadge() {
   const bd = $("chatBadge");
   bd.textContent = n ? String(n) : "";
   bd.style.display = n ? "block" : "none";
-  const bb = $("bellBadge"); if (bb) { bb.textContent = n ? String(n) : ""; bb.style.display = n ? "block" : "none"; }
+  if (window.updateBell) window.updateBell();
 }
 const chatOpen = () => $("chatPanel").classList.contains("open");
 function openChatPanel() { $("chatPanel").classList.add("open"); }
@@ -3541,6 +3558,7 @@ $("addForm").addEventListener("submit", async e => {
   $("tabChat").addEventListener("click", () => { $("menuSheet").classList.remove("open"); openChatPanel(); });
   $("tabGame").addEventListener("click", () => { $("menuSheet").classList.remove("open"); openGames(); });
   $("tabMenu").addEventListener("click", () => {
+    $("menuTitle").textContent = ($("whoName").textContent || "Цэс") + " · " + ($("whoRole").textContent || "");
     $("miMusic").style.display = $("musicFab").style.display === "none" ? "none" : "";
     $("miLock").style.display = window.PublicKeyCredential ? "" : "none";
     paintLockBtn();
@@ -3979,6 +3997,9 @@ $("addForm").addEventListener("submit", async e => {
       }
       paint();
       if (window.renderHighlight) window.renderHighlight(list, myVotes, role);
+      const recent = Date.now() - 14 * 86400000;
+      window.bellContests = list.filter(c => role === "parent" ? !myVotes[c.id] : (c.createdBy !== uid && ms(c.createdAt) > recent)).map(c => ({ title: c.title, vote: role === "parent" }));
+      if (window.updateBell) window.updateBell();
     } catch (e) { console.error(e); box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules-д contests нэмж Publish хийнэ үү)." : "Тэмцээн ачаалж чадсангүй."; }
   }
   function paint() {
@@ -4036,7 +4057,38 @@ $("addForm").addEventListener("submit", async e => {
 // ================= Нүүр: hero слайд, ангилал (хүүхдүүд), highlight =================
 (function () {
   let heroTimer = null;
-  $("bellBtn").addEventListener("click", () => openChatPanel());
+  // Мэдэгдлийн самбар: шинэ чат, тэмцээн, төлбөрийн мэдэгдэл
+  $("bellNotices").append($("noticeBox"), $("tNoticeBox"));
+  const noticeCount = () => document.querySelectorAll("#noticeBox .notice, #tNoticeBox .notice").length;
+  window.bellContests = [];
+  window.updateBell = function () {
+    let unread = [];
+    try { unread = Object.keys(chatMap).filter(id => isUnread(id, chatMap[id])); } catch (_) {}
+    const total = unread.length + window.bellContests.length + noticeCount();
+    const bb = $("bellBadge"); bb.textContent = total ? String(total) : ""; bb.style.display = total ? "block" : "none";
+    const cb = $("bellChats"); cb.textContent = "";
+    if (!unread.length) cb.append(el("div", "none", "Шинэ мессеж алга."));
+    unread.forEach(id => {
+      const c = chatMap[id], it = el("div", "bi");
+      it.append(el("b", null, c.name || "Чат"), el("span", null, ((c.last && c.last.name) || "") + ": " + ((c.last && c.last.text) || "")));
+      it.addEventListener("click", () => { $("bellSheet").classList.remove("open"); openChatPanel(); openChat(id); });
+      cb.append(it);
+    });
+    const tb = $("bellContests"); tb.textContent = "";
+    if (!window.bellContests.length) tb.append(el("div", "none", "Шинэ тэмцээн алга."));
+    window.bellContests.forEach(c => {
+      const it = el("div", "bi");
+      it.append(el("b", null, c.title || "Тэмцээн"), el("span", null, c.vote ? "👉 Оролцох эсэхээ сонгоно уу" : "Шинэ тэмцээн"));
+      it.addEventListener("click", () => { $("bellSheet").classList.remove("open"); $("contestCard").scrollIntoView({ behavior: "smooth", block: "start" }); });
+      tb.append(it);
+    });
+    $("bellNotices").style.display = "";
+    $("bellNotices").previousElementSibling.style.display = noticeCount() || true ? "" : "none";
+  };
+  new MutationObserver(() => window.updateBell()).observe($("bellNotices"), { childList: true, subtree: true });
+  $("bellBtn").addEventListener("click", () => { window.updateBell(); $("bellSheet").classList.add("open"); });
+  $("bellClose").addEventListener("click", () => $("bellSheet").classList.remove("open"));
+  $("bellSheet").addEventListener("click", e => { if (e.target === $("bellSheet")) $("bellSheet").classList.remove("open"); });
   window.hideHome = function () {
     clearInterval(heroTimer);
     ["heroBox", "kidsRow", "hiRow"].forEach(i => { $(i).style.display = "none"; });
@@ -4073,6 +4125,7 @@ $("addForm").addEventListener("submit", async e => {
         c.addEventListener("click", () => { const t = $(role === "admin" ? "adminPanel" : role === "teacher" ? "teacherPanel" : "parentPanel"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
         box.append(c);
       });
+      $("kidsTitle").textContent = role === "parent" ? "Миний хүүхэд" : role === "teacher" ? "Миний сурагчид" : "Сурагчид";
       $("kidsRow").style.display = kids.length ? "" : "none";
     } catch (e) { console.error(e); }
   };
