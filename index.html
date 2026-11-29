@@ -398,6 +398,28 @@
   .sheet-head button { padding: 6px 14px; }
   #chatPanel #chatBox { height: calc(100dvh - 300px); min-height: 240px; }
 
+  /* ---- Piano Tiles тоглоом ---- */
+  #gameModal { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(18,14,38,.7); align-items: center; justify-content: center; padding: 10px; overflow-y: auto; }
+  #gameModal.open { display: flex; }
+  .gm-card { width: min(100%, 420px); background: var(--card); color: var(--ink); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; margin: auto; }
+  .gm-head { display: flex; justify-content: space-between; align-items: center; }
+  .gm-head button { padding: 5px 13px; }
+  #gmMenu, #gmPlay { display: flex; flex-direction: column; gap: 10px; }
+  .gm-info { font-size: 13px; opacity: .75; text-align: center; }
+  .gm-bar { display: flex; justify-content: space-between; font-weight: 700; }
+  #gmScore { font-size: 26px; color: var(--accent); }
+  #gmField { position: relative; width: 100%; overflow: hidden; background: var(--soft); border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #gmField .ln { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--line); }
+  #gmField .tile { position: absolute; top: 0; will-change: transform; padding: 2px; }
+  #gmField .tile i { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100%; border-radius: 10px; background: linear-gradient(180deg, #2B2250, #120E26); color: #fff; font-style: normal; font-size: 13px; font-weight: 700; padding-bottom: 6px; }
+  #gmField .tile.hit i { background: linear-gradient(180deg, var(--accent), var(--pink)); opacity: .45; color: transparent; }
+  #gmField .tile.bad i { background: #D63031; }
+  #gmField .wrong { position: absolute; top: 0; bottom: 0; width: 25%; background: rgba(214,48,49,.35); }
+  .gm-over { position: absolute; left: 0; right: 0; bottom: 0; top: 0; background: rgba(18,14,38,.8); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border-radius: 14px; font-size: 18px; text-align: center; padding: 14px; }
+  #gmPlay { position: relative; }
+  #gmNotes { min-height: 90px; font-family: ui-monospace, Menlo, monospace; }
+  .gm-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+
   /* ---- Дэвсгэр хөгжим ---- */
   #musicFab {
     position: fixed; top: max(12px, env(safe-area-inset-top)); right: 120px; z-index: 50;
@@ -482,6 +504,33 @@
   <div id="notes" aria-hidden="true"></div>
   <button id="themeBtn" type="button" aria-label="Өдөр / шөнийн горим">🌙</button>
   <button id="chatFab" type="button" aria-label="Чат" style="display:none">💬<span id="chatBadge"></span></button>
+
+  <div id="gameModal" role="dialog" aria-modal="true">
+    <div class="gm-card">
+      <div class="gm-head"><b>🎮 Piano Tiles</b><button id="gmClose" class="ghost" type="button" aria-label="Хаах">✕</button></div>
+      <div id="gmMenu">
+        <div><label for="gmSong">Дуу сонгох</label><select id="gmSong"></select></div>
+        <div class="gm-info" id="gmInfo"></div>
+        <button id="gmStart" type="button">▶ Эхлэх</button>
+        <button id="gmDel" class="ghost danger" type="button" style="display:none">Энэ дууг устгах</button>
+        <details id="gmAddBox" class="grp" style="display:none">
+          <summary>＋ Өөрийн дуу нэмэх (нотоор)</summary>
+          <form id="gmForm" class="gm-form" autocomplete="off">
+            <input id="gmTitle" type="text" maxlength="60" placeholder="Дууны нэр" required>
+            <textarea id="gmNotes" rows="4" placeholder="Нотыг зайгаар тусгаарлаж бич. Жишээ: C4 D4 E4 F4 G4 G4 A4 G4" required style="font:inherit;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)"></textarea>
+            <small class="gm-info">Нот: C D E F G A B. Диез #, бемоль b, октав тоогоор (C4 = дундах До). Жишээ: F#4, Bb3.</small>
+            <div id="gmFormMsg" class="msg"></div>
+            <button id="gmSave" type="submit">Хадгалах</button>
+          </form>
+        </details>
+      </div>
+      <div id="gmPlay" style="display:none">
+        <div class="gm-bar"><span id="gmScore">0</span><span id="gmProg"></span></div>
+        <div id="gmField"></div>
+        <div id="gmOver" class="gm-over" style="display:none"><b id="gmOverTxt"></b><div class="row"><button id="gmAgain" type="button">↻ Дахин</button><button id="gmMenuBtn" class="ghost" type="button">Цэс</button></div></div>
+      </div>
+    </div>
+  </div>
 
   <div id="bankModal" role="dialog" aria-modal="true">
     <div class="bm-card">
@@ -755,6 +804,7 @@
     <div class="row">
       <button id="demo">▶ Жишээ ая сонсох</button>
       <button id="wave" class="ghost">Дуу: Хааны төгөлдөр</button>
+      <button id="gameBtn" class="ghost">🎮 Piano Tiles</button>
       <button id="install">📲 Утсандаа суулгах</button>
     </div>
 
@@ -1035,6 +1085,11 @@
   // Нэвтэрсний дараа дахин дуугаргана; чатын мэдэгдлийн "дингдэнг" мөн эндээс авна
   window.adagio = {
     welcome() { if (Date.now() - lastWelcome < 4000) return; welcomed = false; welcome(); },
+    note(m) {
+      const a = audio();
+      const v = pianoVoice(a, 440 * Math.pow(2, (m - 69) / 12));
+      setTimeout(() => v.release(), 1100);
+    },
     chime() {
       const a = audio();
       [[880, 0], [1318.5, 0.14]].forEach(([f, t]) => {
@@ -2649,6 +2704,203 @@ async function loadUsers() {
     console.error(err);
   }
 }
+
+// ---- 🎮 Piano Tiles: хар хавтсанд дарах бүрт дууны дараагийн нот дуугарна ----
+const SOLF = ["До", "До♯", "Ре", "Ре♯", "Ми", "Фа", "Фа♯", "Соль", "Соль♯", "Ля", "Ля♯", "Си"];
+const BUILTIN_SONGS = [
+  { id: "b_twinkle", title: "Twinkle Twinkle Little Star", notes: "C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4 G4 G4 F4 F4 E4 E4 D4 G4 G4 F4 F4 E4 E4 D4 C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4" },
+  { id: "b_ode", title: "Ode to Joy (Бетховен)", notes: "E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4 D4 D4 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4 C4 C4" },
+  { id: "b_bday", title: "Happy Birthday", notes: "G4 G4 A4 G4 C5 B4 G4 G4 A4 G4 D5 C5 G4 G4 G5 E5 C5 B4 A4 F5 F5 E5 C5 D5 C5" },
+  { id: "b_jingle", title: "Jingle Bells", notes: "E4 E4 E4 E4 E4 E4 E4 G4 C4 D4 E4 F4 F4 F4 F4 F4 E4 E4 E4 E4 D4 D4 E4 D4 G4" },
+  { id: "b_elise", title: "Für Elise (Бетховен)", notes: "E5 D#5 E5 D#5 E5 B4 D5 C5 A4 C4 E4 A4 B4 E4 G#4 B4 C5 E4 E5 D#5 E5 D#5 E5 B4 D5 C5 A4 C4 E4 A4 B4 E4 C5 B4 A4" }
+];
+let customSongs = [], gameSong = null;
+
+function parseNote(t) {
+  const m = /^([A-Ga-g])([#b]?)(\d)?$/.exec(t);
+  if (!m) return null;
+  const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1].toUpperCase()];
+  const oct = m[3] === undefined ? 4 : Number(m[3]);
+  const v = 12 * (oct + 1) + base + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0);
+  return v >= 21 && v <= 108 ? v : null;
+}
+function parseSong(str) {
+  const toks = String(str || "").trim().split(/\s+/).filter(Boolean);
+  const out = [];
+  for (const t of toks) { const m = parseNote(t); if (m == null) return { error: t }; out.push(m); }
+  return { notes: out };
+}
+
+const allSongs = () => BUILTIN_SONGS.concat(customSongs);
+const canEditSongs = () => chatRole === "admin" || chatRole === "teacher";
+
+async function loadSongs() {
+  customSongs = [];
+  try {
+    const snap = await getDocs(query(collection(db, "songs"), orderBy("createdAt", "desc"), limit(100)));
+    snap.forEach(d => customSongs.push(Object.assign({ id: d.id, custom: true }, d.data())));
+  } catch (err) { console.error(err); }
+  fillSongSelect();
+}
+function bestKey(id) { return "adagio_best_" + id; }
+function fillSongSelect(keep) {
+  const sel = $("gmSong");
+  const cur = keep || sel.value;
+  sel.textContent = "";
+  allSongs().forEach(sg => sel.append(new Option((sg.custom ? "⭐ " : "") + sg.title, sg.id)));
+  if (cur && allSongs().some(x => x.id === cur)) sel.value = cur;
+  updateSongInfo();
+}
+function curSong() { return allSongs().find(x => x.id === $("gmSong").value) || allSongs()[0]; }
+function updateSongInfo() {
+  const sg = curSong();
+  if (!sg) return;
+  const r = parseSong(sg.notes), n = r.notes ? r.notes.length : 0;
+  let best = 0;
+  try { best = Number(localStorage.getItem(bestKey(sg.id)) || 0); } catch (_) {}
+  $("gmInfo").textContent = n + " нот · Хамгийн сайн: " + best + "/" + n;
+  $("gmDel").style.display = sg.custom && (chatRole === "admin" || sg.createdBy === (chatUser && chatUser.uid)) ? "" : "none";
+}
+$("gmSong").addEventListener("change", updateSongInfo);
+
+// --- тоглолт ---
+let G = null;
+function gameStop() { if (G) { cancelAnimationFrame(G.raf); G = null; } }
+function gameStart() {
+  gameStop();
+  const sg = curSong(), r = parseSong(sg.notes);
+  if (!r.notes || r.notes.length < 2) { $("gmInfo").textContent = "Дууны нот буруу байна."; return; }
+  $("gmMenu").style.display = "none";
+  $("gmPlay").style.display = "";
+  $("gmOver").style.display = "none";
+  const field = $("gmField");
+  field.textContent = "";
+  const W = field.clientWidth || 360;
+  const H = Math.floor(Math.min(window.innerHeight * 0.58, 480) / 4);
+  const AH = H * 4;
+  field.style.height = AH + "px";
+  for (let i = 1; i < 4; i++) { const ln = el("div", "ln"); ln.style.left = (i * 25) + "%"; field.append(ln); }
+  let prev = -1;
+  const rows = r.notes.map(m => {
+    let lane; do { lane = Math.floor(Math.random() * 4); } while (lane === prev && Math.random() < 0.7);
+    prev = lane;
+    const t = el("div", "tile");
+    t.style.width = "25%"; t.style.height = H + "px"; t.style.left = (lane * 25) + "%";
+    t.append(el("i", null, SOLF[m % 12]));
+    field.append(t);
+    return { lane, m, el: t };
+  });
+  G = { sg, rows, n: rows.length, H, AH, off: AH - H, next: 0, score: 0, speed: H * 1.4, last: performance.now(), over: false };
+  $("gmScore").textContent = "0";
+  $("gmProg").textContent = "0/" + G.n;
+  render();
+  G.raf = requestAnimationFrame(tick);
+}
+function render() {
+  const g = G; if (!g) return;
+  for (let i = 0; i < g.n; i++) {
+    const rw = g.rows[i];
+    const vis = i >= g.next - 5 && i <= g.next + 5;
+    if (!vis) { rw.el.style.display = "none"; continue; }
+    rw.el.style.display = "";
+    rw.el.style.transform = "translateY(" + (g.off - g.H * (i + 1)) + "px)";
+  }
+}
+function tick(now) {
+  const g = G; if (!g || g.over) return;
+  const dt = Math.min(0.05, (now - g.last) / 1000);
+  g.last = now;
+  g.speed = g.H * Math.min(4.8, 1.4 + g.score * 0.045);
+  g.off += g.speed * dt;
+  const top = g.off - g.H * (g.next + 1);
+  if (g.next < g.n && top >= g.AH) { gameOver(false); return; }
+  render();
+  g.raf = requestAnimationFrame(tick);
+}
+function gameTap(lane) {
+  const g = G; if (!g || g.over) return;
+  const rw = g.rows[g.next];
+  if (!rw) return;
+  if (rw.lane === lane) {
+    rw.el.classList.add("hit");
+    try { window.adagio.note(rw.m); } catch (_) {}
+    g.next++; g.score++;
+    $("gmScore").textContent = String(g.score);
+    $("gmProg").textContent = g.score + "/" + g.n;
+    if (g.next >= g.n) { render(); gameOver(true); }
+  } else {
+    const w = el("div", "wrong"); w.style.left = (lane * 25) + "%";
+    $("gmField").append(w);
+    rw.el.classList.add("bad");
+    gameOver(false);
+  }
+}
+function gameOver(won) {
+  const g = G; if (!g) return;
+  g.over = true;
+  cancelAnimationFrame(g.raf);
+  try {
+    const k = bestKey(g.sg.id);
+    if (g.score > Number(localStorage.getItem(k) || 0)) localStorage.setItem(k, String(g.score));
+  } catch (_) {}
+  $("gmOverTxt").textContent = won ? "🎉 Дууслаа! Оноо " + g.score + "/" + g.n : "💥 Алдлаа! Оноо " + g.score + "/" + g.n;
+  $("gmOver").style.display = "flex";
+  updateSongInfo();
+}
+$("gmField").addEventListener("pointerdown", e => {
+  e.preventDefault();
+  const rect = $("gmField").getBoundingClientRect();
+  gameTap(Math.max(0, Math.min(3, Math.floor((e.clientX - rect.left) / (rect.width / 4)))));
+});
+window.addEventListener("keydown", e => {
+  if (!$("gameModal").classList.contains("open")) return;
+  e.stopPropagation();
+  const i = { d: 0, f: 1, j: 2, k: 3 }[e.key.toLowerCase()];
+  if (i !== undefined && !e.repeat && G && !G.over) { e.preventDefault(); gameTap(i); }
+}, true);
+$("gmStart").addEventListener("click", gameStart);
+$("gmAgain").addEventListener("click", gameStart);
+function gameMenu() { gameStop(); $("gmPlay").style.display = "none"; $("gmMenu").style.display = ""; updateSongInfo(); }
+$("gmMenuBtn").addEventListener("click", gameMenu);
+$("gmClose").addEventListener("click", () => { gameStop(); $("gameModal").classList.remove("open"); });
+$("gameBtn").addEventListener("click", async () => {
+  $("gameModal").classList.add("open");
+  gameMenu();
+  $("gmAddBox").style.display = canEditSongs() ? "" : "none";
+  fillSongSelect();
+  await loadSongs();
+});
+
+$("gmForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const msg = $("gmFormMsg");
+  const r = parseSong($("gmNotes").value);
+  if (r.error) { msg.className = "msg err"; msg.textContent = "Ингэж нот байхгүй: «" + r.error + "»"; return; }
+  if (r.notes.length < 4 || r.notes.length > 400) { msg.className = "msg err"; msg.textContent = "Нот 4-400 хооронд байх ёстой."; return; }
+  $("gmSave").disabled = true;
+  try {
+    const ref = await addDoc(collection(db, "songs"), {
+      title: $("gmTitle").value.trim().slice(0, 60),
+      notes: $("gmNotes").value.trim().replace(/\s+/g, " ").slice(0, 3000),
+      createdBy: chatUser.uid,
+      createdAt: serverTimestamp()
+    });
+    $("gmForm").reset();
+    msg.className = "msg ok"; msg.textContent = "Хадгалагдлаа ✔";
+    await loadSongs();
+    $("gmSong").value = ref.id; updateSongInfo();
+  } catch (err) {
+    console.error(err);
+    msg.className = "msg err";
+    msg.textContent = err.code === "permission-denied" ? "Эрх алга (Rules-д songs хэсгийг нэмнэ үү)." : "Хадгалж чадсангүй.";
+  }
+  $("gmSave").disabled = false;
+});
+$("gmDel").addEventListener("click", async () => {
+  const sg = curSong();
+  if (!sg || !sg.custom || !confirm("«" + sg.title + "» дууг устгах уу?")) return;
+  try { await deleteDoc(doc(db, "songs", sg.id)); await loadSongs(); } catch (err) { console.error(err); alert("Устгаж чадсангүй."); }
+});
 
 // ---- Админ: шинэ хэрэглэгч нэмэх ----
 // Хоёр дахь Firebase app ашиглана: админ өөрөө гарч мөргүй шинэ хэрэглэгч үүснэ.
