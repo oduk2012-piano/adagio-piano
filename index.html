@@ -471,6 +471,21 @@
   body.inapp #refreshLogin { display: none; }
   .contact { font-size: 14px; line-height: 1.7; text-align: center; }
   .contact a { color: var(--accent); font-weight: 700; }
+  .pgrp .ph { font-size: 17px; font-weight: 700; margin: 8px 0 2px; }
+  .pstrip { display: flex; gap: 14px; overflow-x: auto; padding: 8px 2px 12px; -webkit-overflow-scrolling: touch; }
+  .ptile { flex: 0 0 auto; width: 76px; display: flex !important; flex-direction: column; align-items: center; gap: 6px; text-align: center; cursor: pointer; }
+  .ptile input { position: absolute; opacity: 0; pointer-events: none; }
+  .ptile .pring { width: 66px; height: 66px; border-radius: 50%; border: 3px solid transparent; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .ptile .pring .avatar { width: 100%; height: 100%; font-size: 26px; border-radius: 50%; object-fit: cover; }
+  .ptile.sel .pring { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(150,120,60,.4); }
+  .ptile.sel b::before { content: "✓ "; }
+  .ptile b { font-size: 12px; max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .catrow { display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px 10px; -webkit-overflow-scrolling: touch; }
+  .catchip { flex: 0 0 auto; display: flex !important; flex-direction: column; align-items: center; gap: 6px; background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; color: var(--ink) !important; width: 74px; }
+  .catchip .cico { width: 62px; height: 62px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; background: var(--soft); border: 2px solid var(--line); }
+  .catchip.on .cico { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(150,120,60,.35); }
+  .catchip b { font-size: 12px; }
+  #memberPick[data-f="student"] [data-role]:not([data-role="student"]), #memberPick[data-f="parent"] [data-role]:not([data-role="parent"]), #memberPick[data-f="teacher"] [data-role]:not([data-role="teacher"]) { display: none; }
   .contact { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .contact .ctl { font-size: 13px; opacity: .75; letter-spacing: .5px; }
   .ctrow { display: flex; gap: 18px; }
@@ -1271,10 +1286,14 @@
           <label for="newChatName">Чатын нэр</label>
           <input id="newChatName" type="text" maxlength="60" placeholder="Жишээ: Б.Болдын хичээл, 3-р бүлэг" required>
           <label style="margin-top:10px">Гишүүд сонгох</label>
+          <div class="catrow" id="catRow">
+            <button type="button" class="catchip on" data-cat="all"><span class="cico">👥</span><b>Бүгд</b></button>
+            <button type="button" class="catchip" data-cat="student"><span class="cico">🎓</span><b>Сурагч</b></button>
+            <button type="button" class="catchip" data-cat="parent"><span class="cico">👨‍👩‍👧</span><b>Эцэг эх</b></button>
+            <button type="button" class="catchip" data-cat="teacher"><span class="cico">👩‍🏫</span><b>Багш</b></button>
+          </div>
           <div class="quick">
-            <button type="button" class="ghost" data-pick="teacher">Бүх багш</button>
-            <button type="button" class="ghost" data-pick="parent">Бүх эцэг эх</button>
-            <button type="button" class="ghost" data-pick="student">Бүх сурагч</button>
+            <button type="button" class="ghost" id="catAll">✓ Энэ ангиллыг бүгдийг сонгох</button>
             <button type="button" class="ghost" data-pick="none">Арилгах</button>
           </div>
           <div id="memberPick" class="pick">Уншиж байна...</div>
@@ -2508,14 +2527,19 @@ async function loadPicker() {
   ((chatRole === "admin" || chatRole === "teacher") ? ["teacher", "parent", "student", "admin"] : [chatRole]).forEach(role => {
     const rows = usersCache.filter(u => u.role === role && u.id !== chatUser.uid);
     if (!rows.length) return;
-    box.append(el("div", "ph", ROLE_LABEL[role] + " (" + rows.length + ")"));
+    const grp = el("div", "pgrp"); grp.dataset.role = role;
+    grp.append(el("div", "ph", ROLE_LABEL[role] + " (" + rows.length + "):"));
+    const strip = el("div", "pstrip");
     rows.forEach(u => {
-      const lab = el("label", "chk pk");
+      const lab = el("label", "ptile");
       const cb = document.createElement("input");
       cb.type = "checkbox"; cb.value = u.id; cb.dataset.role = role;
-      lab.append(cb, document.createTextNode(" " + (u.name || u.email || "—")));
-      box.append(lab);
+      cb.addEventListener("change", () => lab.classList.toggle("sel", cb.checked));
+      const ring = el("span", "pring"); ring.append(avatar({ name: u.name, email: u.email, photo: u.photo || u.av }, true));
+      lab.append(cb, ring, el("b", null, (u.name || u.email || "—").split(" ")[0]));
+      strip.append(lab);
     });
+    grp.append(strip); box.append(grp);
   });
 }
 
@@ -2534,8 +2558,8 @@ $("newChatCancel").addEventListener("click", closeNewChat);
 $("newChatForm").querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => {
   const r = b.dataset.pick;
   $("memberPick").querySelectorAll("input[type=checkbox]").forEach(cb => {
-    if (r === "none") cb.checked = false;
-    else if (cb.dataset.role === r) cb.checked = true;
+    if (r === "none") { cb.checked = false; cb.parentNode.classList.remove("sel"); }
+    else if (cb.dataset.role === r) { cb.checked = true; cb.parentNode.classList.add("sel"); }
   });
 }));
 $("newChatForm").addEventListener("submit", async e => {
@@ -4826,6 +4850,17 @@ $("addForm").addEventListener("submit", async e => {
     catch (e) { $("ctcMsg").textContent = "Хадгалж чадсангүй: " + (e.code || e.message); }
   });
   $("tabbar").addEventListener("click", () => { $("miContact").style.display = chatRole === "admin" ? "" : "none"; }, true);
+})();
+
+// ===== Чат: гишүүдийг ангиллаар (Сурагч / Эцэг эх / Багш) сонгох =====
+(function () {
+  let f = "all";
+  const mp = $("memberPick");
+  document.querySelectorAll("#catRow .catchip").forEach(b => b.addEventListener("click", () => {
+    f = b.dataset.cat; mp.dataset.f = f;
+    document.querySelectorAll("#catRow .catchip").forEach(x => x.classList.toggle("on", x === b));
+  }));
+  $("catAll").addEventListener("click", () => mp.querySelectorAll("input[type=checkbox]").forEach(cb => { if (f === "all" || cb.dataset.role === f) { cb.checked = true; cb.parentNode.classList.add("sel"); } }));
 })();
 </script>
 <script>
