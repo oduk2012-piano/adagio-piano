@@ -495,6 +495,32 @@
   .hwi .late { color: #d33; font-weight: 700; }
   .schline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .schline button { padding: 3px 10px; font-size: 13px; }
+  .daychk { display: flex; gap: 6px; flex-wrap: wrap; }
+  .daychk label { display: block; }
+  .daychk input { position: absolute; opacity: 0; pointer-events: none; }
+  .daychk span { display: block; min-width: 42px; text-align: center; padding: 8px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--soft); font-weight: 700; }
+  .daychk input:checked + span { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .schtbl-w { overflow-x: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+  table.schtbl { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 12px; }
+  .schtbl th, .schtbl td { border: 1px solid var(--line); padding: 4px 3px; vertical-align: top; text-align: center; }
+  .schtbl th { background: var(--soft); }
+  .schtbl td.tm { font-weight: 700; white-space: nowrap; background: var(--soft); }
+  .schchip { display: block; margin: 2px 0; padding: 2px 4px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 11px; line-height: 1.25; cursor: default; }
+  .schchip.adm { cursor: pointer; }
+  #schRow.prom, #hwRow.prom { border: 2px solid var(--accent); background: var(--card); border-radius: 16px; padding: 10px; }
+  .calnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .calgrid .wd { font-weight: 700; font-size: 12px; opacity: .7; }
+  .calgrid button.cd { padding: 4px 0 !important; min-height: 46px; border-radius: 10px; background: var(--soft) !important; color: var(--ink) !important; border: 1px solid var(--line) !important; box-shadow: none !important; display: flex; flex-direction: column; align-items: center; font-size: 14px; }
+  .calgrid button.cd small { font-size: 10px; line-height: 1.1; min-height: 12px; }
+  .calgrid button.cd.today { border-color: var(--accent) !important; box-shadow: 0 0 0 2px var(--accent) !important; }
+  .calgrid button.cd.sel { background: var(--accent) !important; color: #fff !important; }
+  .calgrid .empty { visibility: hidden; }
+  .calleg { font-size: 12px; opacity: .75; text-align: center; }
+  .topbar { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+  .topbar .who, .hdbrand small { color: var(--ink) !important; }
+  #hdLogo { filter: none !important; }
+  :root[data-theme="dark"] #hdLogo { filter: brightness(0) invert(1) !important; }
   .schday { font-weight: 700; margin-top: 4px; font-family: var(--serif); }
   .catrow { display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px 10px; -webkit-overflow-scrolling: touch; }
   .catchip { flex: 0 0 auto; display: flex !important; flex-direction: column; align-items: center; gap: 6px; background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; color: var(--ink) !important; width: 74px; }
@@ -917,6 +943,7 @@
     <button id="tabHome" class="on" type="button"><b>🏠</b>Нүүр</button>
     <button id="tabChat" type="button"><b>💬</b>Чат</button>
     <button id="tabGame" type="button"><b>🎮</b>Тоглоом</button>
+    <button id="tabCal" type="button"><b>📅</b>Календарь</button>
     <button id="tabLink" type="button"><b>🔗</b>Линк</button>
     <button id="tabMenu" type="button"><b>☰</b>Цэс</button>
   </div>
@@ -1042,14 +1069,23 @@
     <form id="schForm" class="card" autocomplete="off">
       <div class="sheet-head"><h2 id="schFormTitle">＋ Хуваарь</h2></div>
       <label for="schStudent">Сурагч</label><select id="schStudent"></select>
-      <label for="schDay">Гараг</label>
-      <select id="schDay"><option value="0">Даваа</option><option value="1">Мягмар</option><option value="2">Лхагва</option><option value="3">Пүрэв</option><option value="4">Баасан</option></select>
+      <label>Гараг (хэд ч сонгож болно)</label>
+      <div id="schDays" class="daychk"><label><input type="checkbox" value="0"><span>Да</span></label><label><input type="checkbox" value="1"><span>Мя</span></label><label><input type="checkbox" value="2"><span>Лх</span></label><label><input type="checkbox" value="3"><span>Пү</span></label><label><input type="checkbox" value="4"><span>Ба</span></label><label><input type="checkbox" value="5"><span>Бя</span></label><label><input type="checkbox" value="6"><span>Ня</span></label></div>
       <label for="schTeacher">Багш</label><select id="schTeacher"></select>
       <label for="schTime">Эхлэх цаг (09:00–19:15, 45 минут)</label><input id="schTime" type="time" min="09:00" max="19:15" step="300" required>
       <label for="schNote">Тэмдэглэл (заавал биш)</label><input id="schNote" type="text" maxlength="100">
       <div id="schMsg" class="msg"></div>
-      <div class="row"><button id="schSave" type="submit">Хадгалах</button><button id="schCancel" class="ghost" type="button">Болих</button></div>
+      <div class="row"><button id="schSave" type="submit">Хадгалах</button><button id="schDel" class="ghost danger" type="button" style="display:none">🗑 Устгах</button><button id="schCancel" class="ghost" type="button">Болих</button></div>
     </form>
+  </div>
+  <div id="calModal" class="gmodal">
+    <div class="card">
+      <div class="sheet-head"><h2>📅 Календарь</h2><button id="calClose" class="ghost" type="button">✕</button></div>
+      <div class="calnav"><button id="calPrev" class="ghost" type="button">◀</button><b id="calTitle"></b><button id="calNext" class="ghost" type="button">▶</button></div>
+      <div id="calGrid" class="calgrid"></div>
+      <div class="calleg">🎹 хичээл · 📚 даалгавар · 🏆 тэмцээн</div>
+      <div id="calDetail" class="hwlist"></div>
+    </div>
   </div>
   <div id="ctFormModal" class="gmodal">
     <form id="ctForm" class="card" autocomplete="off">
@@ -4997,6 +5033,7 @@ $("addForm").addEventListener("submit", async e => {
     let rows = [];
     try { const sn = await getDocs(mine("homework")); sn.forEach(d => rows.push(Object.assign({ id: d.id }, d.data()))); }
     catch (e) { console.error(e); box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : ""; return; }
+    window.__hw = rows.slice();
     rows.sort((a, b) => ((a.done ? 1 : 0) - (b.done ? 1 : 0)) || String(a.due || "9999").localeCompare(String(b.due || "9999")));
     $("hwRow").style.display = (rows.length || staff()) ? "" : "none";
     if (!rows.length) box.append(el("p", "hint", staff() ? "Даалгавар алга. «＋ Нэмэх» дарна уу." : "Одоохондоо даалгавар алга."));
@@ -5029,44 +5066,43 @@ $("addForm").addEventListener("submit", async e => {
     let rows = [];
     try { const sn = await getDocs(mine("schedule")); sn.forEach(d => rows.push(Object.assign({ id: d.id }, d.data()))); }
     catch (e) { console.error(e); box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : ""; return; }
+    window.__sch = rows.slice();
     $("schRow").style.display = (rows.length || role === "admin") ? "" : "none";
     if (role === "admin") {
       const fb = $("schFilterBox"); fb.textContent = "";
       const sel = el("select"); sel.append(new Option("Бүх багш", ""));
-      const names = Array.from(new Set(rows.map(r => r.teacherName || "—"))).sort();
-      names.forEach(n => sel.append(new Option(n, n)));
+      Array.from(new Set(rows.map(r => r.teacherName || "—"))).sort().forEach(n => sel.append(new Option(n, n)));
       sel.value = schFilter; sel.addEventListener("change", () => { schFilter = sel.value; loadSch(); });
       fb.append(sel);
       if (schFilter) rows = rows.filter(r => (r.teacherName || "—") === schFilter);
     }
-    if (!rows.length) box.append(el("p", "hint", role === "admin" ? "Хуваарь алга. «＋ Нэмэх» дарна уу." : ""));
+    if (!rows.length) { box.append(el("p", "hint", role === "admin" ? "Хуваарь алга. «＋ Нэмэх» дарна уу." : "")); return; }
     const endOf = t => { const [h, m] = String(t).split(":").map(Number); const x = h * 60 + m + 45; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
-    rows.sort((a, b) => (a.day - b.day) || String(a.time).localeCompare(String(b.time)));
-    let last = -1, slotKey = "", slotBox = null;
-    rows.forEach(r => {
-      if (r.day !== last) { last = r.day; slotKey = ""; box.append(el("div", "schday", DAYS[r.day] || "")); }
-      const key = r.time + "|" + (role === "admin" ? (r.teacherName || "") : "");
-      if (key !== slotKey) {
-        slotKey = key; slotBox = el("div", "hwi");
-        slotBox.append(el("b", null, "🕒 " + r.time + "–" + endOf(r.time) + (role === "admin" && r.teacherName ? " · " + r.teacherName : "")));
-        box.append(slotBox);
+    const times = Array.from(new Set(rows.map(r => r.time))).sort();
+    const wrap = el("div", "schtbl-w"), tb = document.createElement("table"); tb.className = "schtbl";
+    const hr = document.createElement("tr"); hr.append(el("th", "", "Цаг"));
+    DAYS.forEach(d => hr.append(el("th", "", d.slice(0, 2)))); tb.append(hr);
+    times.forEach(t => {
+      const tr = document.createElement("tr"); tr.append(el("td", "tm", t + "–" + endOf(t)));
+      for (let d = 0; d < 7; d++) {
+        const td = document.createElement("td");
+        rows.filter(r => r.time === t && r.day === d).forEach(r => {
+          const nm = (r.studentName || "—") + (role === "admin" && !schFilter && r.teacherName ? " (" + r.teacherName.slice(0, 4) + ")" : "") + (role === "parent" && r.teacherName ? " · " + r.teacherName : "");
+          const ch = el("span", "schchip" + (role === "admin" ? " adm" : ""), nm);
+          if (r.note) ch.title = r.note;
+          if (role === "admin") ch.addEventListener("click", async () => { try { await loadStudents(); } catch (_) {} editSch = r; fillSel($("schStudent"), students, r.studentId); fillSel($("schTeacher"), teachers, r.teacherId); $("schForm").reset(); $("schDays").querySelectorAll("input").forEach(x => { x.checked = Number(x.value) === r.day; }); $("schTime").value = r.time || ""; $("schNote").value = r.note || ""; $("schFormTitle").textContent = "✏ Хуваарь засах"; $("schMsg").textContent = ""; $("schDel").style.display = ""; $("schModal").classList.add("open"); });
+          td.append(ch);
+        });
+        tr.append(td);
       }
-      const line = el("div", "schline");
-      const sub = [role === "student" ? "" : (r.studentName || ""), role === "teacher" || role === "admin" ? "" : (r.teacherName ? "Багш: " + r.teacherName : ""), r.note || ""].filter(Boolean).join(" · ");
-      line.append(el("small", null, "👤 " + (sub || "Хичээл")));
-      if (role === "admin") {
-        const ed = el("button", "ghost", "✏"); ed.type = "button";
-        ed.addEventListener("click", async () => { try { await loadStudents(); } catch (_) {} editSch = r; fillSel($("schStudent"), students, r.studentId); fillSel($("schTeacher"), teachers, r.teacherId); $("schDay").value = r.day; $("schTime").value = r.time || ""; $("schNote").value = r.note || ""; $("schFormTitle").textContent = "✏ Хуваарь засах"; $("schMsg").textContent = ""; $("schModal").classList.add("open"); });
-        const del = el("button", "ghost danger", "🗑"); del.type = "button";
-        del.addEventListener("click", async () => { if (!confirm("Устгах уу?")) return; try { await deleteDoc(doc(db, "schedule", r.id)); loadSch(); } catch (e) { console.error(e); } });
-        line.append(ed, del);
-      }
-      slotBox.append(line);
+      tb.append(tr);
     });
+    wrap.append(tb); box.append(wrap);
   }
   window.initHW = function (user, r) {
     role = r; uid = user.uid; students = null;
     if (r !== "admin" && r !== "teacher" && r !== "parent" && r !== "student") return;
+    if (r === "parent" || r === "student") { const first = $("hiRow") || $("achRow"); const k = $("kidsRow"); const anchor = k && k.parentNode ? (k.nextSibling) : null; ["hwRow", "schRow"].forEach(id => { $(id).classList.add("prom"); if (anchor) anchor.parentNode.insertBefore($(id), anchor); }); }
     $("hwNew").style.display = staff() ? "" : "none";
     $("schNew").style.display = role === "admin" ? "" : "none";
     $("hwRow").style.display = ""; loadHW(); loadSch();
@@ -5093,24 +5129,76 @@ $("addForm").addEventListener("submit", async e => {
   $("schNew").addEventListener("click", async () => {
     try { await loadStudents(); } catch (e) { alert("Сурагчдын жагсаалт уншиж чадсангүй."); return; }
     if (!students.length) { alert("Сурагч алга."); return; }
-    editSch = null; $("schForm").reset(); fillSel($("schStudent"), students); fillSel($("schTeacher"), teachers); { const f = students[0]; if (f && f.teacherId) $("schTeacher").value = f.teacherId; } $("schFormTitle").textContent = "＋ Хуваарь"; $("schMsg").textContent = ""; $("schModal").classList.add("open");
+    editSch = null; $("schForm").reset(); $("schDel").style.display = "none"; fillSel($("schStudent"), students); fillSel($("schTeacher"), teachers); { const f = students[0]; if (f && f.teacherId) $("schTeacher").value = f.teacherId; } $("schFormTitle").textContent = "＋ Хуваарь"; $("schMsg").textContent = ""; $("schModal").classList.add("open");
   });
   $("schCancel").addEventListener("click", () => $("schModal").classList.remove("open"));
+  $("schDel").addEventListener("click", async () => { if (!editSch || !confirm("Энэ хичээлийг устгах уу?")) return; try { await deleteDoc(doc(db, "schedule", editSch.id)); $("schModal").classList.remove("open"); loadSch(); } catch (e) { console.error(e); } });
   $("schForm").addEventListener("submit", async e => {
     e.preventDefault();
     const st = students.find(x => x.id === $("schStudent").value); if (!st) return;
     const tc = teachers.find(x => x.id === $("schTeacher").value);
     const tm = $("schTime").value;
     if (tm < "09:00" || tm > "19:15") { $("schMsg").className = "msg err"; $("schMsg").textContent = "Цаг 09:00–19:15 хооронд байна (45 минут, 20:00 хүртэл)."; return; }
-    const data = { studentId: st.id, studentName: st.name || st.email || "", parentId: st.parentId || "", teacherId: tc ? tc.id : (st.teacherId || ""), teacherName: tc ? (tc.name || tc.email) : (st.teacherName || ""), day: Number($("schDay").value), time: tm, note: $("schNote").value.trim() };
+    const days = Array.from($("schDays").querySelectorAll("input:checked")).map(x => Number(x.value));
+    if (!days.length) { $("schMsg").className = "msg err"; $("schMsg").textContent = "Гараг сонгоно уу."; return; }
+    const data = { studentId: st.id, studentName: st.name || st.email || "", parentId: st.parentId || "", teacherId: tc ? tc.id : (st.teacherId || ""), teacherName: tc ? (tc.name || tc.email) : (st.teacherName || ""), time: tm, note: $("schNote").value.trim() };
     $("schSave").disabled = true;
     try {
-      if (editSch) await updateDoc(doc(db, "schedule", editSch.id), data);
-      else await addDoc(collection(db, "schedule"), Object.assign(data, { createdAt: serverTimestamp() }));
+      let rest = days;
+      if (editSch) { await updateDoc(doc(db, "schedule", editSch.id), Object.assign({}, data, { day: days[0] })); rest = days.slice(1); }
+      for (const d of rest) await addDoc(collection(db, "schedule"), Object.assign({}, data, { day: d, createdAt: serverTimestamp() }));
       $("schModal").classList.remove("open"); loadSch();
     } catch (err) { console.error(err); $("schMsg").className = "msg err"; $("schMsg").textContent = err.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Хадгалж чадсангүй."; }
     $("schSave").disabled = false;
   });
+})();
+
+// ===== Календарь =====
+(function () {
+  const MN = ["1-р сар", "2-р сар", "3-р сар", "4-р сар", "5-р сар", "6-р сар", "7-р сар", "8-р сар", "9-р сар", "10-р сар", "11-р сар", "12-р сар"];
+  const WD = ["Да", "Мя", "Лх", "Пү", "Ба", "Бя", "Ня"], WDF = ["Даваа", "Мягмар", "Лхагва", "Пүрэв", "Баасан", "Бямба", "Ням"];
+  let y, m, sel = null, contests = [];
+  const pad = n => String(n).padStart(2, "0");
+  const iso = (a, b, c) => a + "-" + pad(b) + "-" + pad(c);
+  const endOf = t => { const [h, mm] = String(t).split(":").map(Number); const x = h * 60 + mm + 45; return pad(Math.floor(x / 60)) + ":" + pad(x % 60); };
+  function ctDate(c) { const r = /(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(c.date || ""); return r ? iso(r[1], r[2], r[3]) : ""; }
+  function paint() {
+    $("calTitle").textContent = y + " он · " + MN[m];
+    const g = $("calGrid"); g.textContent = "";
+    WD.forEach(w => g.append(el("div", "wd", w)));
+    const first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+    for (let i = 0; i < first; i++) g.append(el("div", "empty", "."));
+    const sch = window.__sch || [], hw = window.__hw || [];
+    const today = new Date(); const tIso = iso(today.getFullYear(), today.getMonth() + 1, today.getDate());
+    for (let d = 1; d <= days; d++) {
+      const dt = iso(y, m + 1, d), wd = (new Date(y, m, d).getDay() + 6) % 7;
+      const b = el("button", "cd" + (dt === tIso ? " today" : "") + (dt === sel ? " sel" : "")); b.type = "button";
+      b.append(el("span", "", String(d)));
+      const mk = (sch.some(r => r.day === wd) ? "🎹" : "") + (hw.some(h => h.due === dt && !h.done) ? "📚" : "") + (contests.some(c => ctDate(c) === dt) ? "🏆" : "");
+      b.append(el("small", "", mk));
+      b.addEventListener("click", () => { sel = dt; paint(); detail(dt, wd); });
+      g.append(b);
+    }
+  }
+  function detail(dt, wd) {
+    const box = $("calDetail"); box.textContent = "";
+    box.append(el("div", "schday", dt + " · " + WDF[wd]));
+    const sch = (window.__sch || []).filter(r => r.day === wd).sort((a, b) => String(a.time).localeCompare(String(b.time)));
+    sch.forEach(r => { const it = el("div", "hwi"); it.append(el("b", null, "🎹 " + r.time + "–" + endOf(r.time)), el("small", null, [r.studentName, r.teacherName ? "Багш: " + r.teacherName : "", r.note].filter(Boolean).join(" · "))); box.append(it); });
+    (window.__hw || []).filter(h => h.due === dt).forEach(h => { const it = el("div", "hwi" + (h.done ? " done" : "")); it.append(el("b", null, (h.done ? "✅ " : "📚 ") + h.title), el("small", null, h.studentName || "")); box.append(it); });
+    contests.filter(c => ctDate(c) === dt).forEach(c => { const it = el("div", "hwi"); it.append(el("b", null, "🏆 " + (c.title || "Тэмцээн")), el("small", null, c.place || "")); box.append(it); });
+    if (box.children.length === 1) box.append(el("p", "hint", "Энэ өдөр төлөвлөгөө алга."));
+  }
+  $("tabCal").addEventListener("click", async () => {
+    $("menuSheet").classList.remove("open"); $("chatPanel").classList.remove("open");
+    const n = new Date(); y = n.getFullYear(); m = n.getMonth(); sel = null; $("calDetail").textContent = "";
+    $("calModal").classList.add("open"); paint();
+    try { const sn = await getDocs(collection(db, "contests")); contests = []; sn.forEach(d => contests.push(d.data())); paint(); } catch (_) { contests = []; }
+  });
+  $("calPrev").addEventListener("click", () => { m--; if (m < 0) { m = 11; y--; } paint(); });
+  $("calNext").addEventListener("click", () => { m++; if (m > 11) { m = 0; y++; } paint(); });
+  $("calClose").addEventListener("click", () => $("calModal").classList.remove("open"));
+  $("calModal").addEventListener("click", e => { if (e.target === $("calModal")) $("calModal").classList.remove("open"); });
 })();
 </script>
 <script>
