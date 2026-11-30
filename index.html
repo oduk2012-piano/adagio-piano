@@ -483,6 +483,8 @@
   #userList[data-f="student"] .urow:not([data-role="student"]):not([data-role="pending"]), #userList[data-f="parent"] .urow:not([data-role="parent"]):not([data-role="pending"]), #userList[data-f="teacher"] .urow:not([data-role="teacher"]):not([data-role="pending"]) { display: none; }
   .urow .who2 .avatar { width: 52px; height: 52px; font-size: 22px; border-radius: 50%; }
   .urow .who2 { display: flex; align-items: center; gap: 10px; }
+  #userList[data-f="none"] .urow:not([data-role="pending"]), #memberPick[data-f="none"] .pgrp { display: none; }
+  .chatitem .cico2 { width: 46px; height: 46px; border-radius: 50%; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; background: linear-gradient(135deg, var(--gold-1, #E8CE8E), var(--gold-2, #CDB07C)); color: #1B1408; border: 2px solid var(--line); }
   .catrow { display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px 10px; -webkit-overflow-scrolling: touch; }
   .catchip { flex: 0 0 auto; display: flex !important; flex-direction: column; align-items: center; gap: 6px; background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; color: var(--ink) !important; width: 74px; }
   .catchip .cico { width: 62px; height: 62px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; background: var(--soft); border: 2px solid var(--line); }
@@ -2314,6 +2316,7 @@ function renderChatList() {
     const c = chatMap[id];
     const it = el("div", "item chatitem");
     const left = el("div", "who2");
+    left.append(el("span", "cico2", (c.members || []).length > 2 ? "👥" : (c.name || "💬").trim().charAt(0).toUpperCase()));
     const t = el("div");
     t.append(el("b", null, (isMember(c) ? "" : "👁 ") + (c.name || "Чат")));
     t.append(el("small", null, c.last ? (c.last.name || "") + ": " + (c.last.text || "") : "Зурвас алга · " + (c.members || []).length + " гишүүн"));
@@ -3464,8 +3467,9 @@ async function loadUsers() {
         const b = el("button", "catchip" + (i ? "" : " on")); b.type = "button";
         b.append(el("span", "cico", ic), el("b", null, nm));
         b.addEventListener("click", () => {
-          cr.querySelectorAll(".catchip").forEach(x => x.classList.toggle("on", x === b));
-          list.dataset.f = k;
+          const same = list.dataset.f === k;
+          cr.querySelectorAll(".catchip").forEach(x => x.classList.toggle("on", !same && x === b));
+          list.dataset.f = same ? "none" : k;
         });
         cr.append(b);
       });
@@ -4882,8 +4886,9 @@ $("addForm").addEventListener("submit", async e => {
   let f = "student";
   const mp = $("memberPick"); mp.dataset.f = f;
   document.querySelectorAll("#catRow .catchip").forEach(b => b.addEventListener("click", () => {
-    f = b.dataset.cat; mp.dataset.f = f;
-    document.querySelectorAll("#catRow .catchip").forEach(x => x.classList.toggle("on", x === b));
+    const same = mp.dataset.f === b.dataset.cat;
+    f = b.dataset.cat; mp.dataset.f = same ? "none" : f;
+    document.querySelectorAll("#catRow .catchip").forEach(x => x.classList.toggle("on", !same && x === b));
   }));
   $("catAll").addEventListener("click", () => mp.querySelectorAll("input[type=checkbox]").forEach(cb => { if (f === "all" || cb.dataset.role === f) { cb.checked = true; cb.parentNode.classList.add("sel"); } }));
 })();
