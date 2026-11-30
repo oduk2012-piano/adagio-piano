@@ -480,6 +480,9 @@
   .ptile.sel .pring { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(150,120,60,.4); }
   .ptile.sel b::before { content: "✓ "; }
   .ptile b { font-size: 12px; max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #userList[data-f="student"] .urow:not([data-role="student"]), #userList[data-f="parent"] .urow:not([data-role="parent"]), #userList[data-f="teacher"] .urow:not([data-role="teacher"]) { display: none; }
+  .urow .who2 .avatar { width: 52px; height: 52px; font-size: 22px; border-radius: 50%; }
+  .urow .who2 { display: flex; align-items: center; gap: 10px; }
   .catrow { display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px 10px; -webkit-overflow-scrolling: touch; }
   .catchip { flex: 0 0 auto; display: flex !important; flex-direction: column; align-items: center; gap: 6px; background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; color: var(--ink) !important; width: 74px; }
   .catchip .cico { width: 62px; height: 62px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; background: var(--soft); border: 2px solid var(--line); }
@@ -594,8 +597,8 @@
   :root[data-skin] button:not(.ghost):not(.mi):not(.tool):not(.alb):not(.sq):not(.ed):not(.gdel):not(.skin):not(#bellBtn):not(.eye),
   :root[data-skin] .tabs button.on, :root[data-skin] .bub.me, :root[data-skin] .avatar, :root[data-skin] .tag, :root[data-skin] .hic .tag { color: var(--onc, #fff); }
   :root[data-skin] .topbar .role { color: var(--onc, #fff); }
-  #tabbar button { color: var(--bar-ink, #F4EBD3); }
-  #tabbar button.on { color: var(--gold-1, #E8CE8E); }
+  #tabbar button { color: var(--bar-ink, #F4EBD3) !important; opacity: .9 !important; background: none !important; box-shadow: none !important; }
+  #tabbar button.on { color: var(--gold-1, #E8CE8E) !important; opacity: 1 !important; }
   #pianoFull .white { min-width: 0; overflow: hidden; white-space: nowrap; }
   #pianoFull .black { min-width: 0; }
   body.chatopen #tabbar { display: none !important; }
@@ -3447,11 +3450,24 @@ async function loadUsers() {
     rows.forEach(r => { if (r.parentId) kids[r.parentId] = (kids[r.parentId] || 0) + 1; });
 
     list.textContent = "";
+    if (!$("usrCat")) {
+      const cr = el("div", "catrow"); cr.id = "usrCat";
+      [["all", "👥", "Бүгд"], ["student", "🎓", "Сурагч"], ["parent", "👨‍👩‍👧", "Эцэг эх"], ["teacher", "👩‍🏫", "Багш"]].forEach(([k, ic, nm], i) => {
+        const b = el("button", "catchip" + (i ? "" : " on")); b.type = "button";
+        b.append(el("span", "cico", ic), el("b", null, nm));
+        b.addEventListener("click", () => {
+          cr.querySelectorAll(".catchip").forEach(x => x.classList.toggle("on", x === b));
+          list.dataset.f = k;
+        });
+        cr.append(b);
+      });
+      list.parentNode.insertBefore(cr, list);
+    }
     rows.forEach(u => {
-      const row = el("div", "urow col");
+      const row = el("div", "urow col"); row.dataset.role = u.role || "";
       const top = el("div", "top");
       const who = el("span", "who2");
-      who.append(avatar(u), el("span", null, (u.name || "—") + " · " + (u.email || "")));
+      who.append(avatar(u, true), el("span", null, (u.name || "—") + " · " + (u.email || "")));
       top.append(who, el("span", null, u.role === "pending" ? "⏳ хүлээгдэж байна" : (ROLE_LABEL[u.role] || u.role || "")));
       row.append(top);
       if (u.role !== "pending") {
@@ -4121,7 +4137,7 @@ $("addForm").addEventListener("submit", async e => {
 (function () {
   let role = null, uid = null, albums = [], openAlbum = null, galUnsub = null;
   const card = $("galleryCard"), grid = $("galGrid"), title = $("galTitle"), msg = $("galMsg");
-  const canEdit = () => role === "admin" || role === "teacher";
+  const canEdit = () => role === "admin";
   window.initGallery = function (user, r) {
     role = r; uid = user.uid; openAlbum = null;
     card.style.display = r ? "" : "none";
@@ -4157,7 +4173,7 @@ $("addForm").addEventListener("submit", async e => {
     $("galNew").style.display = "none";
     $("galAdd").style.display = canEdit() ? "" : "none";
     $("galDelAlbum").style.display = role === "admin" ? "" : "none";
-    $("galRename").style.display = (role === "admin" || (canEdit() && a.createdBy === uid)) ? "" : "none";
+    $("galRename").style.display = (role === "admin") ? "" : "none";
     grid.className = "galphotos"; grid.textContent = "Уншиж байна...";
     try {
       const snap = await getDocs(query(collection(db, "photos"), where("album", "==", a.id), limit(60)));
@@ -4171,7 +4187,7 @@ $("addForm").addEventListener("submit", async e => {
         im.addEventListener("click", () => { const w = window.open(); if (w) w.document.write('<body style="margin:0;background:#000"><img src="' + p.data + '" style="max-width:100%;display:block;margin:auto">'); });
         f.append(im);
         if (p.caption) f.append(el("figcaption", null, p.caption));
-        if (role === "admin" || p.createdBy === uid) {
+        if (role === "admin") {
           const rm = el("button", "gdel", "✕"); rm.type = "button";
           rm.addEventListener("click", async () => { if (!confirm("Зургийг устгах уу?")) return; try { await deleteDoc(doc(db, "photos", p.id)); showAlbum(a); } catch (e) { console.error(e); } });
           f.append(rm);
@@ -4231,7 +4247,7 @@ $("addForm").addEventListener("submit", async e => {
   const ms = t => (t && t.toMillis ? t.toMillis() : 0);
   window.initContests = function (user, r) {
     role = r; uid = user.uid; cat = "all";
-    $("ctNew").style.display = staff() ? "" : "none";
+    $("ctNew").style.display = role === "admin" ? "" : "none";
     if (r) load();
   };
   window.hideContests = function () { row.style.display = "none"; box.textContent = ""; };
@@ -4277,7 +4293,7 @@ $("addForm").addEventListener("submit", async e => {
       myVotes = {};
       if (role === "parent") await Promise.all(list.map(async c => { try { const v = await getDoc(doc(db, "contests", c.id, "votes", uid)); if (v.exists()) myVotes[c.id] = v.data().choice; } catch (_) {} }));
       paint(); feedBell();
-    } catch (e) { console.error(e); row.style.display = staff() ? "" : "none"; box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules-д contests шинэчилж Publish хийнэ үү)." : ""; }
+    } catch (e) { console.error(e); row.style.display = role === "admin" ? "" : "none"; box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules-д contests шинэчилж Publish хийнэ үү)." : ""; }
   }
   function startEdit(c) {
     editing = c.id; $("ctForm").reset(); $("ctFormTitle").textContent = "✏ Тэмцээн засах";
@@ -4293,7 +4309,7 @@ $("addForm").addEventListener("submit", async e => {
   }
   function paint() {
     Array.from(tabs.children).forEach(b => b.classList.toggle("on", b.dataset.k === cat));
-    row.style.display = (list.length || staff()) ? "" : "none";
+    row.style.display = (list.length || role === "admin") ? "" : "none";
     box.textContent = "";
     const items = list.filter(c => cat === "all" || c.cat === cat);
     if (!items.length) box.append(el("p", "hint", "Тэмцээн алга."));
@@ -4306,7 +4322,7 @@ $("addForm").addEventListener("submit", async e => {
       if (meta) body.append(el("small", null, meta));
       if (role === "parent") body.append(el("span", "need", myVotes[c.id] === "yes" ? "✅ Оролцоно" : myVotes[c.id] === "no" ? "❌ Оролцохгүй" : "👉 Санал өгөөгүй"));
       h.append(body);
-      if (role === "admin" || (staff() && c.createdBy === uid)) {
+      if (role === "admin") {
         const eb = el("button", "hicedit", "✏"); eb.type = "button"; eb.title = "Засах";
         eb.addEventListener("click", e => { e.stopPropagation(); startEdit(c); });
         h.append(eb);
@@ -4532,13 +4548,13 @@ $("addForm").addEventListener("submit", async e => {
   const ytId = u => { const m = String(u).match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : ""; };
   async function load() {
     const box = $("lkList"); box.textContent = "Уншиж байна...";
-    $("lkNew").style.display = staff() ? "" : "none";
+    $("lkNew").style.display = chatRole === "admin" ? "" : "none";
     try {
       const snap = await getDocs(collection(db, "links"));
       const rows = []; snap.forEach(d => rows.push(Object.assign({ id: d.id }, d.data())));
       rows.sort((a, b) => (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0));
       box.textContent = "";
-      if (!rows.length) box.append(el("p", "hint", staff() ? "Линк алга. «＋ Линк нэмэх» дарна уу." : "Одоохондоо линк оруулаагүй байна."));
+      if (!rows.length) box.append(el("p", "hint", chatRole === "admin" ? "Линк алга. «＋ Линк нэмэх» дарна уу." : "Одоохондоо линк оруулаагүй байна."));
       rows.forEach(r => {
         const it = el("div", "lk");
         const id = ytId(r.url);
@@ -4549,7 +4565,7 @@ $("addForm").addEventListener("submit", async e => {
         if (r.note) tx.append(el("small", null, r.note));
         tx.append(el("small", "lkgo", "▶ YouTube дээр нээх"));
         a.append(tx); it.append(a);
-        if (staff() && (chatRole === "admin" || r.createdBy === chatUser.uid)) {
+        if (chatRole === "admin") {
           const bar = el("div", "lkbar");
           const ed = el("button", "ghost", "✏"); ed.type = "button";
           ed.addEventListener("click", () => { editing = r.id; $("lkTitle").value = r.title || ""; $("lkUrl").value = r.url || ""; $("lkNote").value = r.note || ""; $("lkForm").style.display = ""; });
@@ -4742,7 +4758,7 @@ $("addForm").addEventListener("submit", async e => {
 (function () {
   let role = null, uid = null, list = [], editing = null;
   const row = $("achRow"), box = $("achScroll");
-  const staff = () => role === "admin" || role === "teacher";
+  const staff = () => role === "admin";
   window.initAch = function (user, r) { role = r; uid = user.uid; $("achNew").style.display = staff() ? "" : "none"; if (r) load(); };
   window.hideAch = function () { row.style.display = "none"; box.textContent = ""; };
   $("achL").addEventListener("click", () => box.scrollBy({ left: -270, behavior: "smooth" }));
@@ -4783,7 +4799,7 @@ $("addForm").addEventListener("submit", async e => {
     if (meta) m.append(el("div", "ctmeta", meta));
     (a.awards || []).forEach(t => m.append(el("div", "achaw", "🏅 " + t)));
     (a.medals || []).forEach(src => { const im = Object.assign(el("img", "ctbig"), { src, alt: "" }); im.addEventListener("click", () => { const w = window.open(); if (w) w.document.write('<body style="margin:0;background:#000"><img src="' + src + '" style="max-width:100%;display:block;margin:auto">'); }); m.append(im); });
-    if (role === "admin" || (staff() && a.createdBy === uid)) {
+    if (role === "admin") {
       const ed = el("button", "ghost", "✏ Засах"); ed.type = "button";
       ed.addEventListener("click", () => {
         editing = a.id; $("achForm").reset(); $("achFormTitle").textContent = "✏ Амжилт засах";
