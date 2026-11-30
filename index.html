@@ -465,9 +465,16 @@
   .topbar .me { display: none; }
   .topbar { justify-content: space-between; position: relative; min-height: 0; flex-wrap: nowrap; padding: 8px 12px; }
   #bellBtn { position: relative !important; flex: 0 0 auto; }
-  #hdLogo { height: 46px; max-width: 34vw; flex: 0 0 auto; }
+  #hdLogo { height: 58px; max-width: 40vw; flex: 0 0 auto; filter: drop-shadow(0 0 8px rgba(255,255,255,.25)); }
+  #refreshBtn { flex: 0 0 auto; width: 40px; height: 40px; padding: 0 !important; border-radius: 50%; font-size: 20px; background: var(--soft); color: var(--ink); box-shadow: none; border: 1px solid var(--line); margin-right: 6px; }
+  #refreshLogin { position: fixed; top: 12px; left: 12px; z-index: 5; width: 40px; height: 40px; padding: 0 !important; border-radius: 50%; font-size: 20px; background: var(--card); color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.2); border: 1px solid var(--line); }
+  body.inapp #refreshLogin { display: none; }
+  .contact { font-size: 14px; line-height: 1.7; text-align: center; }
+  .contact a { color: var(--accent); font-weight: 700; }
+  body.norole #bellBtn, body.norole #tabbar, body.norole #heroBox { display: none !important; }
+  body.norole .topbar #logoutBtn { display: inline-flex !important; }
   .hdbrand { display: flex; flex-direction: row; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-  .hdbrand small { font-family: var(--script, cursive); font-size: 15px; color: var(--gold-1, #E8CE8E); text-align: left; line-height: 1.1; flex: 1; min-width: 0; }
+  .hdbrand small { font-family: var(--script, cursive); font-size: 16px; color: var(--gold-1, #E8CE8E); text-align: left; line-height: 1.1; flex: 1; min-width: 0; }
   #kidsRow { display: none !important; }
   .cttrack { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; gap: 0; }
   .ctpage { flex: 0 0 100%; scroll-snap-align: start; min-width: 0; }
@@ -494,18 +501,39 @@
   #heroDots i.on { background: #fff; }
   .homesec { width: min(100%, 720px); display: flex; flex-direction: column; gap: 8px; }
   .homesec h3 { margin: 0; font-size: 17px; font-family: var(--serif); }
-  .hscroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+  .hscroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
   .kidc { flex: 0 0 auto; width: 74px; text-align: center; font-size: 12px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .kidc .avatar { width: 64px; height: 64px; font-size: 24px; border: 2px solid var(--gold-2); }
   .kidc span.nm { max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hic { flex: 0 0 auto; width: 220px; min-height: 120px; border-radius: 16px; padding: 0; overflow: hidden; background: linear-gradient(150deg, #1B1408, #3A2B14); color: #F6E7C1; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
   .hic small { opacity: .8; }
+  .achwrap { position: relative; }
+  .achar { position: absolute; top: 40%; z-index: 2; width: 36px; height: 36px; padding: 0 !important; border-radius: 50%; font-size: 14px; opacity: .92; }
+  #achL { left: -6px; } #achR { right: -6px; }
+  .ach { flex: 0 0 auto; width: 240px; border-radius: 16px; overflow: hidden; background: var(--card); border: 1px solid var(--line); cursor: pointer; scroll-snap-align: start; }
+  .achimg { width: 100%; height: 190px; object-fit: cover; display: block; }
+  .achnone { display: flex; align-items: center; justify-content: center; font-size: 64px; background: linear-gradient(135deg, var(--gold-1), var(--gold-2)); color: #1B1408; }
+  .achbody { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .achbody small { opacity: .75; }
+  .achaw { font-size: 13px; }
+  .achmed { display: flex; gap: 6px; }
+  .achmed img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; }
+  #achForm { display: flex; flex-direction: column; gap: 8px; }
+  #achForm textarea { font: inherit; padding: 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--soft); color: var(--ink); resize: vertical; }
   .hicimg { width: 100%; height: 124px; object-fit: cover; display: block; }
   .hibody { padding: 12px; display: flex; flex-direction: column; gap: 4px; }
   .ctbig { width: 100%; border-radius: 12px; display: block; }
   .cttitle { margin: 6px 0 0; font-family: var(--serif); font-size: 20px; }
   .ctmeta { font-size: 14px; opacity: .8; }
   #pianoZone { display: none !important; }
+  #pianoFull { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 95; background: #0B0B0C; overflow: hidden; }
+  #pianoFull .pfstage { position: absolute; top: 0; left: 0; transform-origin: 0 0; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; }
+  #pianoFull #pianoZone { display: flex !important; flex-direction: column; flex: 1; min-height: 0; width: 100%; gap: 6px; }
+  #pianoFull .piano { width: 100%; height: auto; flex: 1; min-height: 0; padding: 6px; border-radius: 12px; }
+  #pianoFull .octbar, #pianoFull .hint, #pianoFull #pianoZone .row { display: none; }
+  #pianoFull #now { text-align: center; color: #F4EBD3; min-height: 20px; }
+  .pfclose { position: absolute; top: 6px; right: 10px; z-index: 3; padding: 4px 12px; background: rgba(0,0,0,.6) !important; color: #fff !important; border-color: #fff !important; }
+  .pfhint { color: #F4EBD3; opacity: .7; font-size: 12px; text-align: center; }
   #gxBody #pianoZone { display: block !important; width: 100%; }
   .skingrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .skin { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--soft); color: var(--ink); border: 2px solid var(--line); box-shadow: none; text-align: left; }
@@ -527,7 +555,10 @@
   :root[data-skin] button:not(.ghost):not(.mi):not(.tool):not(.alb):not(.sq):not(.ed):not(.gdel):not(.skin):not(#bellBtn):not(.eye),
   :root[data-skin] .tabs button.on, :root[data-skin] .bub.me, :root[data-skin] .avatar, :root[data-skin] .tag, :root[data-skin] .hic .tag { color: var(--onc, #fff); }
   :root[data-skin] .topbar .role { color: var(--onc, #fff); }
-  #tabbar button.on { color: var(--accent); }
+  #tabbar button { color: var(--bar-ink, #F4EBD3); }
+  #tabbar button.on { color: var(--gold-1, #E8CE8E); }
+  #pianoFull .white { min-width: 0; overflow: hidden; white-space: nowrap; }
+  #pianoFull .black { min-width: 0; }
   body.chatopen #tabbar { display: none !important; }
   .hic .tag { align-self: flex-start; background: linear-gradient(180deg, var(--gold-1), var(--gold-2)); color: #1B1408; border-radius: 8px; padding: 1px 8px; font-size: 11px; font-weight: 700; }
   .hic .need { color: #FFB4B4; font-size: 12px; font-weight: 700; }
@@ -838,6 +869,7 @@
     <div class="card">
       <div class="sheet-head"><h2>🔔 Мэдэгдэл</h2><button id="bellClose" class="ghost" type="button">✕</button></div>
       <h4>💬 Шинэ чат</h4><div id="bellChats"></div>
+      <div id="bellPendingWrap" style="display:none"><h4>👤 Шинэ бүртгэлийн хүсэлт</h4><div id="bellPending"></div></div>
       <h4>🏆 Тэмцээн, уралдаан</h4><div id="bellContests"></div>
       <h4>💳 Бусад мэдэгдэл</h4><div id="bellNotices"></div>
       <button id="bellClear" class="ghost" type="button">✓ Бүгдийг харсан болгох</button>
@@ -901,6 +933,7 @@
     <div class="card">
       <div class="sheet-head"><h2 id="inTitle">📝 Мэдээлэл</h2><button id="inClose" class="ghost" type="button">✕</button></div>
       <form id="infoForm" autocomplete="off">
+        <label for="inName">Нэр</label><input id="inName" type="text" maxlength="60">
         <label for="inPhone">Утасны дугаар</label><input id="inPhone" type="tel" maxlength="80">
         <label for="inMail">Имэйл</label><input id="inMail" type="email" maxlength="80">
         <label for="inFb">Facebook</label><input id="inFb" type="text" maxlength="80" placeholder="Нэр эсвэл линк">
@@ -909,10 +942,25 @@
           <label for="inMother">Ээжийн нэр</label><input id="inMother" type="text" maxlength="80">
           <small>Аав эсвэл ээжийн аль нэгийг заавал бичнэ.</small>
         </div>
+        <div id="inForced" class="msg" style="display:none">Апп ашиглахын өмнө мэдээллээ бөглөнө үү (утас заавал).</div>
         <div id="inStatus" class="msg"></div>
         <div class="row"><button id="inSave" type="submit">💾 Хадгалах</button><button id="inEdit" class="ghost" type="button" style="display:none">✏ Засварлах</button></div>
       </form>
     </div>
+  </div>
+  <div id="achModal" class="gmodal"><div id="achModalCard" class="card"></div></div>
+  <div id="achFormModal" class="gmodal">
+    <form id="achForm" class="card" autocomplete="off">
+      <div class="sheet-head"><h2 id="achFormTitle">＋ Хүүхдийн амжилт</h2></div>
+      <input id="achName" type="text" maxlength="60" placeholder="Хүүхдийн нэр" required>
+      <input id="achBorn" type="number" min="1990" max="2030" placeholder="Төрсөн он (жишээ: 2002)">
+      <input id="achStart" type="number" min="2000" max="2035" placeholder="Суралцаж эхэлсэн он (жишээ: 2024)">
+      <textarea id="achAwards" rows="5" maxlength="1800" placeholder="Амжилт бүрийг шинэ мөрөнд бич. Жишээ:&#10;Piano Lovers V — 1-р байр&#10;Улсын уралдаан — Алтан медаль"></textarea>
+      <label for="achPhoto">Хүүхдийн зураг</label><input id="achPhoto" type="file" accept="image/*">
+      <label for="achMedals">Батламж, медалийн зураг (3 хүртэл)</label><input id="achMedals" type="file" accept="image/*" multiple>
+      <div id="achFormMsg" class="msg"></div>
+      <div class="row"><button id="achSave" type="submit">Хадгалах</button><button id="achCancel" class="ghost" type="button">Болих</button></div>
+    </form>
   </div>
   <div id="ctModal" class="gmodal"><div id="ctModalCard" class="card"></div></div>
   <div id="ctFormModal" class="gmodal">
@@ -939,11 +987,13 @@
   <div id="splash" aria-hidden="true"><img src="logo-glow.png" alt=""></div>
 
   <!-- ===== НЭВТРЭХ ХУУДАС ===== -->
+  <button id="refreshLogin" type="button" aria-label="Шинэчлэх" title="Апп шинэчлэх">⟳</button>
   <div id="loginView" class="view">
     <div class="brand">
       <h1><img src="logo-full.png" alt="Adagio piano school"></h1>
       <small>Хөгжим таныг сүүдэртэй бүхнээс хамгаална</small>
     </div>
+    <div class="contact" id="loginContact">Холбоо барих: ☎ <a href="tel:77742040">77742040</a> · <a href="https://www.facebook.com/search/top?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer">Facebook</a> · <a href="https://www.instagram.com/explore/search/keyword/?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer">Instagram</a></div>
     <form id="loginForm" class="card" autocomplete="on">
       <h2>Нэвтрэх</h2>
       <div>
@@ -1004,6 +1054,7 @@
         <input id="photoInput" type="file" accept="image/*" style="display:none">
       </div>
       <div class="hdbrand"><img id="hdLogo" src="logo-glow.png" alt="Adagio"><small>Хөгжим таныг сүүдэртэй бүхнээс хамгаална</small></div>
+      <button id="refreshBtn" type="button" aria-label="Шинэчлэх" title="Апп шинэчлэх">⟳</button>
       <button id="bellBtn" type="button" aria-label="Мэдэгдэл">🔔<span id="bellBadge"></span></button>
       <button id="logoutBtn" class="ghost" type="button">Гарах</button>
     </div>
@@ -1015,6 +1066,11 @@
       <div id="ctTabs" class="cttabs"></div>
       <div id="hiScroll" class="hscroll"></div>
       <div id="ctMsg" class="msg"></div>
+    </div>
+
+    <div id="achRow" class="homesec" style="display:none">
+      <div class="sheet-head"><h3>🏅 Амжилт, шагнал</h3><button id="achNew" class="ghost" type="button" style="display:none">＋ Нэмэх</button></div>
+      <div class="achwrap"><button id="achL" class="achar" type="button" aria-label="Зүүн">◀</button><div id="achScroll" class="hscroll"></div><button id="achR" class="achar" type="button" aria-label="Баруун">▶</button></div>
     </div>
 
     <button id="musicFab" type="button" aria-label="Дэвсгэр хөгжим">🎵</button>
@@ -1033,6 +1089,7 @@
         <span class="galbtns"><button id="galBack" class="ghost" type="button" style="display:none">←</button>
         <button id="galNew" class="ghost" type="button" style="display:none">＋ Цомог</button>
         <button id="galAdd" type="button" style="display:none">＋ Зураг</button>
+        <button id="galRename" class="ghost" type="button" style="display:none">✏</button>
         <button id="galDelAlbum" class="ghost danger" type="button" style="display:none">🗑</button></span></div>
       <input id="galFile" type="file" accept="image/*" multiple style="display:none">
       <div id="galGrid" class="galgrid"></div>
@@ -1047,6 +1104,10 @@
     <div id="noRole" class="card" style="display:none">
       <h2>Эрх тохируулагдаагүй</h2>
       <p id="noRoleTxt" style="margin:0;text-align:center">Таны бүртгэл админаас эрх авах хүртэл хүлээнэ үү.</p>
+      <div class="contact">Асуух зүйл байвал холбогдоорой:<br>
+        ☎ <a href="tel:77742040">77742040</a><br>
+        <a href="https://www.facebook.com/search/top?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer">Facebook: Adagio Piano School</a><br>
+        <a href="https://www.instagram.com/explore/search/keyword/?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer">Instagram: Adagio Piano School</a></div>
     </div>
 
     <!-- Багшид харагдана -->
@@ -1902,6 +1963,8 @@ onAuthStateChanged(auth, async user => {
     hideGallery();
     hideContests();
     hideHome();
+    hideAch();
+    stopPending();
     try { window.adagioMusic && window.adagioMusic.stop(); $("musicPanel").classList.remove("open"); } catch (_) {}
     if (noticesUnsub) { noticesUnsub(); noticesUnsub = null; }
     if (musicUnsub) { musicUnsub(); musicUnsub = null; }
@@ -1937,6 +2000,8 @@ onAuthStateChanged(auth, async user => {
   $("whoRole").textContent = ROLE_LABEL[role] || "—";
   $("whoRole").style.display = role ? "" : "none";
   $("noRole").style.display = role ? "none" : "";
+  document.body.classList.toggle("norole", !role);
+  $("tabbar").style.display = role ? "flex" : "none";
   $("adminPanel").style.display = role === "admin" ? "" : "none";
   $("teacherPanel").style.display = role === "teacher" ? "" : "none";
   $("bankPanel").style.display = role === "teacher" ? "" : "none";
@@ -1952,7 +2017,10 @@ onAuthStateChanged(auth, async user => {
   initGallery(user, role);
   initContests(user, role);
   initHome(user, role);
+  initAch(user, role);
+  watchPending(role);
   $("pianoZone").style.display = role === "parent" ? "none" : "contents";
+  if (role === "parent" && !(profile && profile.infoOk)) window.openInfo(Object.assign({ id: user.uid, email: user.email, role }, profile || {}), true);
 
   refreshLists = () => {
     if (role === "admin") loadUsers();
@@ -4025,6 +4093,7 @@ $("addForm").addEventListener("submit", async e => {
     $("galNew").style.display = "none";
     $("galAdd").style.display = canEdit() ? "" : "none";
     $("galDelAlbum").style.display = role === "admin" ? "" : "none";
+    $("galRename").style.display = (role === "admin" || (canEdit() && a.createdBy === uid)) ? "" : "none";
     grid.className = "galphotos"; grid.textContent = "Уншиж байна...";
     try {
       const snap = await getDocs(query(collection(db, "photos"), where("album", "==", a.id), limit(60)));
@@ -4047,7 +4116,14 @@ $("addForm").addEventListener("submit", async e => {
       });
     } catch (e) { console.error(e); grid.textContent = "Зураг ачаалж чадсангүй."; }
   }
-  $("galBack").addEventListener("click", () => { $("galDelAlbum").style.display = "none"; loadAlbums(); });
+  $("galBack").addEventListener("click", () => { $("galDelAlbum").style.display = "none"; $("galRename").style.display = "none"; loadAlbums(); });
+  $("galRename").addEventListener("click", async () => {
+    if (!openAlbum) return;
+    const n = (prompt("Цомгийн шинэ нэр:", openAlbum.name || "") || "").trim();
+    if (!n || n === openAlbum.name) return;
+    try { await updateDoc(doc(db, "albums", openAlbum.id), { name: n.slice(0, 40) }); openAlbum.name = n.slice(0, 40); title.textContent = "📁 " + openAlbum.name; }
+    catch (e) { console.error(e); msg.className = "msg err"; msg.textContent = "Нэр солиж чадсангүй (Rules шалгана уу)."; }
+  });
   $("galNew").addEventListener("click", async () => {
     const n = (prompt("Цомгийн нэр:") || "").trim();
     if (!n) return;
@@ -4233,7 +4309,8 @@ $("addForm").addEventListener("submit", async e => {
   window.updateBell = function () {
     const unread = unreadChats(), seen = seenSet();
     const cts = window.bellContests.filter(c => !seen.has(c.id));
-    const total = unread.length + cts.length + noticeCount();
+    const pend = window.bellPending || [];
+    const total = unread.length + cts.length + noticeCount() + pend.length;
     const bb = $("bellBadge"); bb.textContent = total ? String(total) : ""; bb.style.display = total ? "block" : "none";
     const cb = $("bellChats"); cb.textContent = "";
     if (!unread.length) cb.append(el("div", "none", "Шинэ мессеж алга."));
@@ -4242,6 +4319,14 @@ $("addForm").addEventListener("submit", async e => {
       it.append(el("b", null, c.name || "Чат"), el("span", null, ((c.last && c.last.name) || "") + ": " + ((c.last && c.last.text) || "")));
       it.addEventListener("click", () => { $("bellSheet").classList.remove("open"); openChatPanel(); openChat(id); });
       cb.append(it);
+    });
+    const pb = $("bellPending"); pb.textContent = "";
+    if (!pend.length) pb.append(el("div", "none", "Хүлээгдэж буй хүсэлт алга."));
+    pend.forEach(u => {
+      const it = el("div", "bi");
+      it.append(el("b", null, u.name || u.email || "Шинэ хэрэглэгч"), el("span", null, (ROLE_LABEL[u.requested] || "") + " · зөвшөөрөл хүлээж байна"));
+      it.addEventListener("click", () => { $("bellSheet").classList.remove("open"); const t = $("adminPanel"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
+      pb.append(it);
     });
     const tb = $("bellContests"); tb.textContent = "";
     if (!cts.length) tb.append(el("div", "none", "Шинэ тэмцээн алга."));
@@ -4417,9 +4502,9 @@ $("addForm").addEventListener("submit", async e => {
 
 // ================= Миний мэдээлэл (засах / хадгалах) =================
 (function () {
-  let target = null, locked = false;
-  const F = ["phone", "contactEmail", "fb", "father", "mother"];
-  const ids = { phone: "inPhone", contactEmail: "inMail", fb: "inFb", father: "inFather", mother: "inMother" };
+  let target = null, locked = false, forced = false;
+  const F = ["name", "phone", "contactEmail", "fb", "father", "mother"];
+  const ids = { name: "inName", phone: "inPhone", contactEmail: "inMail", fb: "inFb", father: "inFather", mother: "inMother" };
   function paint() {
     const isKid = target.role === "student";
     $("inParents").style.display = isKid ? "" : "none";
@@ -4430,8 +4515,11 @@ $("addForm").addEventListener("submit", async e => {
     $("inStatus").textContent = locked ? "✅ Хадгалсан. Өөрчлөх бол «Засварлах» дарна уу." : "";
     $("inTitle").textContent = "📝 " + (target.name || "Мэдээлэл");
   }
-  window.openInfo = function (u) {
-    target = Object.assign({}, u); locked = !!u.infoOk; paint(); $("infoModal").classList.add("open");
+  window.openInfo = function (u, force) {
+    target = Object.assign({}, u); forced = !!force; locked = !!u.infoOk && !forced; paint();
+    $("inClose").style.display = forced ? "none" : "";
+    $("inForced").style.display = forced ? "" : "none";
+    $("infoModal").classList.add("open");
   };
   $("inClose").addEventListener("click", () => $("infoModal").classList.remove("open"));
   $("inEdit").addEventListener("click", () => { locked = false; paint(); });
@@ -4440,10 +4528,14 @@ $("addForm").addEventListener("submit", async e => {
     const d = {}; F.forEach(k => { d[k] = $(ids[k]).value.trim().slice(0, 80); });
     const st = $("inStatus");
     if (target.role === "student" && !d.father && !d.mother) { st.className = "msg err"; st.textContent = "Аав эсвэл ээжийн аль нэгийн нэрийг заавал бичнэ үү."; return; }
+    if (!d.name) { st.className = "msg err"; st.textContent = "Нэрээ бичнэ үү."; return; }
+    if (forced && !d.phone) { st.className = "msg err"; st.textContent = "Утасны дугаараа бичнэ үү."; return; }
     d.infoOk = true;
     try {
       await updateDoc(doc(db, "users", target.id), d);
       Object.assign(target, d);
+      if (chatUser && target.id === chatUser.uid) { $("whoName").textContent = d.name; }
+      if (forced) { forced = false; $("infoModal").classList.remove("open"); }
       if (myProfile && target.id === (chatUser && chatUser.uid)) myProfile = Object.assign({}, myProfile, d);
       locked = true; paint();
       if (window.refreshLists) try { refreshLists(); } catch (_) {}
@@ -4459,11 +4551,29 @@ $("addForm").addEventListener("submit", async e => {
 (function () {
   const hub = $("gamesHub"), gx = $("gxModal"), body = $("gxBody");
   const launch = (title, fn) => { hub.classList.remove("open"); body.textContent = ""; $("gxTitle").textContent = title; gx.classList.add("open"); window.__gxStop = fn(body) || null; };
-  $("ghPiano88").addEventListener("click", () => launch("🎹 88 товчтой төгөлдөр", root => {
+  $("ghPiano88").addEventListener("click", () => {
+    hub.classList.remove("open");
     const pz = $("pianoZone"), par = pz.parentNode, nxt = pz.nextSibling;
-    root.append(pz);
-    return () => { par.insertBefore(pz, nxt); };
-  }));
+    const ov = document.createElement("div"); ov.id = "pianoFull";
+    const st = document.createElement("div"); st.className = "pfstage";
+    const x = el("button", "ghost pfclose", "✕ Хаах"); x.type = "button";
+    const hint = el("div", "pfhint", "88 товч бүгд харагдаж байна.");
+    st.append(x, hint, pz); ov.append(st); document.body.append(ov);
+    function layout() {
+      const W = window.innerWidth, H = window.innerHeight, portrait = H > W;
+      const SW = portrait ? H : W, SH = portrait ? W : H;
+      st.style.width = SW + "px"; st.style.height = SH + "px";
+      st.style.transform = portrait ? "translateX(" + SH + "px) rotate(90deg)" : "none";
+      pz.style.setProperty("--kw", Math.floor((SW - 36) / 52 * 10) / 10 + "px");
+      hint.textContent = portrait ? "88 товч бүгд харагдаж байна. Утсаа хэвтээ болговол товчнууд эгц харагдана." : "88 товч бүгд харагдаж байна.";
+      pz.querySelectorAll(".white .dot").forEach(d => { d.style.fontSize = /^До/.test(d.textContent) ? "8px" : "0"; });
+      const sc = $("scroller"); if (sc) sc.scrollLeft = 0;
+    }
+    layout();
+    window.addEventListener("resize", layout);
+    x.addEventListener("click", () => { window.removeEventListener("resize", layout); pz.style.removeProperty("--kw"); pz.querySelectorAll(".white .dot").forEach(d => { d.style.fontSize = ""; }); par.insertBefore(pz, nxt); ov.remove(); });
+    try { window.adagio.unlock(); } catch (_) {}
+  });
   const NOTE_SVG = k => {
     const filled = k === "q" || k === "e" || k === "s";
     let g = '<ellipse cx="32" cy="70" rx="13" ry="9" transform="rotate(-20 32 70)" fill="' + (filled ? "#111" : "#fff") + '" stroke="#111" stroke-width="4"/>';
@@ -4512,6 +4622,128 @@ $("addForm").addEventListener("submit", async e => {
   $("ghEar").addEventListener("click", () => launch("👂 Дуугаар таа", r => { quiz(r, "ear"); }));
   // 88 товч хаах үед буцаана (gxClose-д __gxStop дуудах)
   $("gxClose").addEventListener("click", () => { if (window.__gxStop) { window.__gxStop(); window.__gxStop = null; } });
+})();
+
+// ================= Шинэчлэх товч =================
+(function () {
+  async function hard() {
+    try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } catch (_) {}
+    try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (_) {}
+    location.reload();
+  }
+  $("refreshBtn").addEventListener("click", hard);
+  $("refreshLogin").addEventListener("click", hard);
+})();
+
+// ================= Админд: шинэ бүртгэлийн хүсэлт =================
+(function () {
+  let unsub = null, first = true;
+  window.bellPending = [];
+  window.watchPending = function (role) {
+    if (unsub) { unsub(); unsub = null; }
+    window.bellPending = []; first = true;
+    $("bellPendingWrap").style.display = role === "admin" ? "" : "none";
+    if (role !== "admin") return;
+    unsub = onSnapshot(query(collection(db, "users"), where("role", "==", "pending")), snap => {
+      const list = [];
+      snap.forEach(d => list.push(Object.assign({ id: d.id }, d.data())));
+      if (!first) {
+        const old = new Set((window.bellPending || []).map(x => x.id));
+        const fresh = list.filter(x => !old.has(x.id));
+        if (fresh.length) { try { toast("👤 Шинэ бүртгэлийн хүсэлт", fresh.map(x => x.name || x.email).join(", ")); chime(); } catch (_) {} }
+      }
+      first = false;
+      window.bellPending = list;
+      if (window.updateBell) window.updateBell();
+    }, err => console.error(err));
+  };
+  window.stopPending = function () { if (unsub) { unsub(); unsub = null; } window.bellPending = []; };
+})();
+
+// ================= 🏅 Амжилт, шагнал =================
+(function () {
+  let role = null, uid = null, list = [], editing = null;
+  const row = $("achRow"), box = $("achScroll");
+  const staff = () => role === "admin" || role === "teacher";
+  window.initAch = function (user, r) { role = r; uid = user.uid; $("achNew").style.display = staff() ? "" : "none"; if (r) load(); };
+  window.hideAch = function () { row.style.display = "none"; box.textContent = ""; };
+  $("achL").addEventListener("click", () => box.scrollBy({ left: -270, behavior: "smooth" }));
+  $("achR").addEventListener("click", () => box.scrollBy({ left: 270, behavior: "smooth" }));
+  async function load() {
+    try {
+      const snap = await getDocs(query(collection(db, "achievements"), orderBy("createdAt", "desc"), limit(100)));
+      list = []; snap.forEach(d => list.push(Object.assign({ id: d.id }, d.data())));
+      paint();
+    } catch (e) { console.error(e); row.style.display = staff() ? "" : "none"; if (e.code === "permission-denied") { box.textContent = "Эрх алга (Rules-д achievements нэмж Publish хийнэ үү)."; } }
+  }
+  function paint() {
+    row.style.display = (list.length || staff()) ? "" : "none";
+    box.textContent = "";
+    if (!list.length) box.append(el("p", "hint", "Амжилт оруулаагүй байна."));
+    list.forEach(a => {
+      const c = el("div", "ach");
+      const ph = a.photo ? Object.assign(el("img", "achimg"), { src: a.photo, alt: "" }) : el("div", "achimg achnone", (a.name || "?").charAt(0).toUpperCase());
+      c.append(ph);
+      const b = el("div", "achbody");
+      b.append(el("b", null, a.name || ""));
+      const meta = [a.born && a.born + " онд төрсөн", a.started && a.started + " онд суралцаж эхэлсэн"].filter(Boolean).join(" · ");
+      if (meta) b.append(el("small", null, meta));
+      (a.awards || []).slice(0, 3).forEach(t => b.append(el("div", "achaw", "🏅 " + t)));
+      if ((a.awards || []).length > 3) b.append(el("small", null, "… +" + (a.awards.length - 3)));
+      if ((a.medals || []).length) { const m = el("div", "achmed"); a.medals.slice(0, 3).forEach(src => m.append(Object.assign(el("img"), { src, alt: "" }))); b.append(m); }
+      c.append(b);
+      c.addEventListener("click", () => openDetail(a));
+      box.append(c);
+    });
+  }
+  function openDetail(a) {
+    const m = $("achModalCard"); m.textContent = "";
+    const hd = el("div", "sheet-head"); hd.append(el("h2", null, a.name || ""));
+    const x = el("button", "ghost", "✕"); x.type = "button"; x.addEventListener("click", () => $("achModal").classList.remove("open")); hd.append(x); m.append(hd);
+    if (a.photo) m.append(Object.assign(el("img", "ctbig"), { src: a.photo, alt: "" }));
+    const meta = [a.born && "🎂 " + a.born + " онд төрсөн", a.started && "🎹 " + a.started + " онд суралцаж эхэлсэн"].filter(Boolean).join("  ·  ");
+    if (meta) m.append(el("div", "ctmeta", meta));
+    (a.awards || []).forEach(t => m.append(el("div", "achaw", "🏅 " + t)));
+    (a.medals || []).forEach(src => { const im = Object.assign(el("img", "ctbig"), { src, alt: "" }); im.addEventListener("click", () => { const w = window.open(); if (w) w.document.write('<body style="margin:0;background:#000"><img src="' + src + '" style="max-width:100%;display:block;margin:auto">'); }); m.append(im); });
+    if (role === "admin" || (staff() && a.createdBy === uid)) {
+      const ed = el("button", "ghost", "✏ Засах"); ed.type = "button";
+      ed.addEventListener("click", () => {
+        editing = a.id; $("achForm").reset(); $("achFormTitle").textContent = "✏ Амжилт засах";
+        $("achName").value = a.name || ""; $("achBorn").value = a.born || ""; $("achStart").value = a.started || ""; $("achAwards").value = (a.awards || []).join("\n");
+        $("achFormMsg").textContent = ""; $("achModal").classList.remove("open"); $("achFormModal").classList.add("open");
+      });
+      const del = el("button", "ghost danger", "🗑 Устгах"); del.type = "button";
+      del.addEventListener("click", async () => { if (!confirm("Устгах уу?")) return; try { await deleteDoc(doc(db, "achievements", a.id)); $("achModal").classList.remove("open"); load(); } catch (e) { console.error(e); } });
+      m.append(ed, del);
+    }
+    $("achModal").classList.add("open");
+  }
+  $("achModal").addEventListener("click", e => { if (e.target === $("achModal")) $("achModal").classList.remove("open"); });
+  $("achNew").addEventListener("click", () => { editing = null; $("achForm").reset(); $("achFormTitle").textContent = "＋ Хүүхдийн амжилт"; $("achFormMsg").textContent = ""; $("achFormModal").classList.add("open"); });
+  $("achCancel").addEventListener("click", () => $("achFormModal").classList.remove("open"));
+  $("achForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const fm = $("achFormMsg"); fm.className = "msg"; fm.textContent = "Хадгалж байна...";
+    $("achSave").disabled = true;
+    try {
+      const data = {
+        name: $("achName").value.trim().slice(0, 60), born: $("achBorn").value.trim().slice(0, 4), started: $("achStart").value.trim().slice(0, 4),
+        awards: $("achAwards").value.split("\n").map(x => x.trim().slice(0, 120)).filter(Boolean).slice(0, 15)
+      };
+      if (!data.name) { fm.className = "msg err"; fm.textContent = "Нэр бичнэ үү."; $("achSave").disabled = false; return; }
+      const pf = $("achPhoto").files && $("achPhoto").files[0];
+      if (pf) data.photo = await resizeToDataUrl(pf, 320);
+      const mf = Array.from($("achMedals").files || []).slice(0, 3);
+      if (mf.length) {
+        data.medals = [];
+        for (const f of mf) { let d = await photoToDataUrl(f, 640); if (d.length > 180000) d = await photoToDataUrl(f, 440); if (d.length > 190000) throw new Error("big"); data.medals.push(d); }
+      }
+      if (editing) await updateDoc(doc(db, "achievements", editing), data);
+      else await addDoc(collection(db, "achievements"), Object.assign(data, { createdBy: uid, createdAt: serverTimestamp() }));
+      $("achFormModal").classList.remove("open"); load();
+    } catch (err) { console.error(err); fm.className = "msg err"; fm.textContent = err.message === "big" ? "Зураг хэт том байна." : err.code === "permission-denied" ? "Эрх алга (Rules шалгана уу)." : "Хадгалж чадсангүй."; }
+    $("achSave").disabled = false;
+  });
 })();
 </script>
 <script>
