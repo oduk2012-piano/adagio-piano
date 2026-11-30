@@ -485,6 +485,17 @@
   .urow .who2 { display: flex; align-items: center; gap: 10px; }
   #userList[data-f="none"] .urow:not([data-role="pending"]), #memberPick[data-f="none"] .pgrp { display: none; }
   .chatitem .cico2 { width: 46px; height: 46px; border-radius: 50%; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; background: linear-gradient(135deg, var(--gold-1, #E8CE8E), var(--gold-2, #CDB07C)); color: #1B1408; border: 2px solid var(--line); }
+  .hwlist { display: flex; flex-direction: column; gap: 8px; }
+  .hwi { border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .hwi.done { opacity: .6; }
+  .hwi b { font-size: 15px; }
+  .hwi small { opacity: .8; }
+  .hwi .hwbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .hwi .hwbar button { padding: 6px 12px; font-size: 13px; }
+  .hwi .late { color: #d33; font-weight: 700; }
+  .schline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .schline button { padding: 3px 10px; font-size: 13px; }
+  .schday { font-weight: 700; margin-top: 4px; font-family: var(--serif); }
   .catrow { display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px 10px; -webkit-overflow-scrolling: touch; }
   .catchip { flex: 0 0 auto; display: flex !important; flex-direction: column; align-items: center; gap: 6px; background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; color: var(--ink) !important; width: 74px; }
   .catchip .cico { width: 62px; height: 62px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; background: var(--soft); border: 2px solid var(--line); }
@@ -1016,6 +1027,30 @@
       <div class="row"><button id="addMemSave" type="button">Нэмэх</button><button id="addMemCancel" class="ghost" type="button">Болих</button></div>
     </div>
   </div>
+  <div id="hwModal" class="gmodal">
+    <form id="hwForm" class="card" autocomplete="off">
+      <div class="sheet-head"><h2 id="hwFormTitle">＋ Даалгавар</h2></div>
+      <label for="hwStudent">Сурагч</label><select id="hwStudent"></select>
+      <label for="hwTitle">Даалгавар</label><input id="hwTitle" type="text" maxlength="120" placeholder="Жишээ: Для мажор гамм, 2 удаа" required>
+      <label for="hwNote">Тэмдэглэл (заавал биш)</label><textarea id="hwNote" rows="3" maxlength="500"></textarea>
+      <label for="hwDue">Хугацаа</label><input id="hwDue" type="date">
+      <div id="hwMsg" class="msg"></div>
+      <div class="row"><button id="hwSave" type="submit">Хадгалах</button><button id="hwCancel" class="ghost" type="button">Болих</button></div>
+    </form>
+  </div>
+  <div id="schModal" class="gmodal">
+    <form id="schForm" class="card" autocomplete="off">
+      <div class="sheet-head"><h2 id="schFormTitle">＋ Хуваарь</h2></div>
+      <label for="schStudent">Сурагч</label><select id="schStudent"></select>
+      <label for="schDay">Гараг</label>
+      <select id="schDay"><option value="0">Даваа</option><option value="1">Мягмар</option><option value="2">Лхагва</option><option value="3">Пүрэв</option><option value="4">Баасан</option></select>
+      <label for="schTeacher">Багш</label><select id="schTeacher"></select>
+      <label for="schTime">Эхлэх цаг (09:00–19:15, 45 минут)</label><input id="schTime" type="time" min="09:00" max="19:15" step="300" required>
+      <label for="schNote">Тэмдэглэл (заавал биш)</label><input id="schNote" type="text" maxlength="100">
+      <div id="schMsg" class="msg"></div>
+      <div class="row"><button id="schSave" type="submit">Хадгалах</button><button id="schCancel" class="ghost" type="button">Болих</button></div>
+    </form>
+  </div>
   <div id="ctFormModal" class="gmodal">
     <form id="ctForm" class="card" autocomplete="off">
       <div class="sheet-head"><h2 id="ctFormTitle">＋ Шинэ тэмцээн</h2></div>
@@ -1136,6 +1171,16 @@
     <div id="achRow" class="homesec" style="display:none">
       <div class="sheet-head"><h3>🏅 Амжилт, шагнал</h3><button id="achNew" class="ghost" type="button" style="display:none">＋ Нэмэх</button></div>
       <div class="achwrap"><button id="achL" class="achar" type="button" aria-label="Зүүн">◀</button><div id="achScroll" class="hscroll"></div><button id="achR" class="achar" type="button" aria-label="Баруун">▶</button></div>
+    </div>
+
+    <div id="hwRow" class="homesec" style="display:none">
+      <div class="sheet-head"><h3>📚 Даалгавар</h3><button id="hwNew" class="ghost" type="button" style="display:none">＋ Нэмэх</button></div>
+      <div id="hwList" class="hwlist"></div>
+    </div>
+    <div id="schRow" class="homesec" style="display:none">
+      <div class="sheet-head"><h3>🗓 Хичээлийн хуваарь</h3><button id="schNew" class="ghost" type="button" style="display:none">＋ Нэмэх</button></div>
+      <div id="schFilterBox"></div>
+      <div id="schList" class="hwlist"></div>
     </div>
 
     <button id="musicFab" type="button" aria-label="Дэвсгэр хөгжим">🎵</button>
@@ -2035,7 +2080,7 @@ onAuthStateChanged(auth, async user => {
     hideGallery();
     hideContests();
     hideHome();
-    hideAch();
+    hideAch(); window.hideHW && window.hideHW();
     stopPending();
     try { window.adagioMusic && window.adagioMusic.stop(); $("musicPanel").classList.remove("open"); } catch (_) {}
     if (noticesUnsub) { noticesUnsub(); noticesUnsub = null; }
@@ -2089,7 +2134,7 @@ onAuthStateChanged(auth, async user => {
   initGallery(user, role);
   initContests(user, role);
   initHome(user, role);
-  initAch(user, role);
+  initAch(user, role); window.initHW && window.initHW(user, role);
   watchPending(role);
   $("pianoZone").style.display = role === "parent" ? "none" : "contents";
   if (role === "parent" && !(profile && profile.infoOk)) window.openInfo(Object.assign({ id: user.uid, email: user.email, role }, profile || {}), true);
@@ -4925,6 +4970,146 @@ $("addForm").addEventListener("submit", async e => {
     if (!ids.length) { msg.className = "msg err"; msg.textContent = "Хүн сонгоно уу."; return; }
     try { await updateDoc(doc(db, "chats", openChatId), { members: Array.from(new Set((c.members || []).concat(ids))).slice(0, 80) }); m.classList.remove("open"); toast("✓ Нэмлээ", ids.length + " гишүүн чатад нэмэгдлээ"); }
     catch (e) { console.error(e); msg.className = "msg err"; msg.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Нэмж чадсангүй."; }
+  });
+})();
+
+// ===== Даалгавар + Хичээлийн хуваарь =====
+(function () {
+  let role = null, uid = null, students = null, teachers = [], editHW = null, editSch = null, schFilter = "";
+  const staff = () => role === "admin" || role === "teacher";
+  const DAYS = ["Даваа", "Мягмар", "Лхагва", "Пүрэв", "Баасан", "Бямба", "Ням"];
+  async function loadStudents() {
+    if (students) return students;
+    const snap = await getDocs(collection(db, "users")); students = [];
+    teachers = [];
+    snap.forEach(d => { const u = Object.assign({ id: d.id }, d.data()); if (u.role === "student") students.push(u); else if (u.role === "teacher") teachers.push(u); });
+    teachers.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    students.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    if (role === "teacher") { const mine = students.filter(u => u.teacherId === uid); if (mine.length) students = mine; }
+    return students;
+  }
+  function fillSel(sel, list, cur) { sel.textContent = ""; list.forEach(u => sel.append(new Option(u.name || u.email, u.id))); if (cur) sel.value = cur; }
+  const mine = col => role === "admin" ? collection(db, col) : role === "teacher" ? query(collection(db, col), where("teacherId", "==", uid)) : role === "parent" ? query(collection(db, col), where("parentId", "==", uid)) : query(collection(db, col), where("studentId", "==", uid));
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  async function loadHW() {
+    const box = $("hwList"); box.textContent = "";
+    let rows = [];
+    try { const sn = await getDocs(mine("homework")); sn.forEach(d => rows.push(Object.assign({ id: d.id }, d.data()))); }
+    catch (e) { console.error(e); box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : ""; return; }
+    rows.sort((a, b) => ((a.done ? 1 : 0) - (b.done ? 1 : 0)) || String(a.due || "9999").localeCompare(String(b.due || "9999")));
+    $("hwRow").style.display = (rows.length || staff()) ? "" : "none";
+    if (!rows.length) box.append(el("p", "hint", staff() ? "Даалгавар алга. «＋ Нэмэх» дарна уу." : "Одоохондоо даалгавар алга."));
+    rows.forEach(h => {
+      const it = el("div", "hwi" + (h.done ? " done" : ""));
+      it.append(el("b", null, (h.done ? "✅ " : "📌 ") + h.title));
+      if (role !== "student") it.append(el("small", null, "👤 " + (h.studentName || "")));
+      if (h.note) it.append(el("small", null, h.note));
+      if (h.due) { const late = !h.done && h.due < today(); const sm = el("small", late ? "late" : "", "⏰ " + h.due + (late ? " · хугацаа хэтэрсэн" : "")); it.append(sm); }
+      const bar = el("div", "hwbar");
+      if (role === "student" || role === "parent") {
+        const b = el("button", h.done ? "ghost" : "", h.done ? "↩ Буцаах" : "✓ Хийлээ"); b.type = "button";
+        b.addEventListener("click", async () => { b.disabled = true; try { await updateDoc(doc(db, "homework", h.id), { done: !h.done, doneAt: h.done ? "" : today() }); loadHW(); } catch (e) { console.error(e); b.disabled = false; } });
+        bar.append(b);
+      }
+      if (h.done && h.doneAt && staff()) it.append(el("small", null, "Хийсэн: " + h.doneAt));
+      if (role === "admin" || (role === "teacher" && h.teacherId === uid)) {
+        const ed = el("button", "ghost", "✏"); ed.type = "button";
+        ed.addEventListener("click", async () => { try { await loadStudents(); } catch (_) {} editHW = h; fillSel($("hwStudent"), students, h.studentId); $("hwTitle").value = h.title || ""; $("hwNote").value = h.note || ""; $("hwDue").value = h.due || ""; $("hwFormTitle").textContent = "✏ Даалгавар засах"; $("hwMsg").textContent = ""; $("hwModal").classList.add("open"); });
+        const del = el("button", "ghost danger", "🗑"); del.type = "button";
+        del.addEventListener("click", async () => { if (!confirm("Даалгаврыг устгах уу?")) return; try { await deleteDoc(doc(db, "homework", h.id)); loadHW(); } catch (e) { console.error(e); } });
+        bar.append(ed, del);
+      }
+      if (bar.children.length) it.append(bar);
+      box.append(it);
+    });
+  }
+  async function loadSch() {
+    const box = $("schList"); box.textContent = "";
+    let rows = [];
+    try { const sn = await getDocs(mine("schedule")); sn.forEach(d => rows.push(Object.assign({ id: d.id }, d.data()))); }
+    catch (e) { console.error(e); box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : ""; return; }
+    $("schRow").style.display = (rows.length || role === "admin") ? "" : "none";
+    if (role === "admin") {
+      const fb = $("schFilterBox"); fb.textContent = "";
+      const sel = el("select"); sel.append(new Option("Бүх багш", ""));
+      const names = Array.from(new Set(rows.map(r => r.teacherName || "—"))).sort();
+      names.forEach(n => sel.append(new Option(n, n)));
+      sel.value = schFilter; sel.addEventListener("change", () => { schFilter = sel.value; loadSch(); });
+      fb.append(sel);
+      if (schFilter) rows = rows.filter(r => (r.teacherName || "—") === schFilter);
+    }
+    if (!rows.length) box.append(el("p", "hint", role === "admin" ? "Хуваарь алга. «＋ Нэмэх» дарна уу." : ""));
+    const endOf = t => { const [h, m] = String(t).split(":").map(Number); const x = h * 60 + m + 45; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
+    rows.sort((a, b) => (a.day - b.day) || String(a.time).localeCompare(String(b.time)));
+    let last = -1, slotKey = "", slotBox = null;
+    rows.forEach(r => {
+      if (r.day !== last) { last = r.day; slotKey = ""; box.append(el("div", "schday", DAYS[r.day] || "")); }
+      const key = r.time + "|" + (role === "admin" ? (r.teacherName || "") : "");
+      if (key !== slotKey) {
+        slotKey = key; slotBox = el("div", "hwi");
+        slotBox.append(el("b", null, "🕒 " + r.time + "–" + endOf(r.time) + (role === "admin" && r.teacherName ? " · " + r.teacherName : "")));
+        box.append(slotBox);
+      }
+      const line = el("div", "schline");
+      const sub = [role === "student" ? "" : (r.studentName || ""), role === "teacher" || role === "admin" ? "" : (r.teacherName ? "Багш: " + r.teacherName : ""), r.note || ""].filter(Boolean).join(" · ");
+      line.append(el("small", null, "👤 " + (sub || "Хичээл")));
+      if (role === "admin") {
+        const ed = el("button", "ghost", "✏"); ed.type = "button";
+        ed.addEventListener("click", async () => { try { await loadStudents(); } catch (_) {} editSch = r; fillSel($("schStudent"), students, r.studentId); fillSel($("schTeacher"), teachers, r.teacherId); $("schDay").value = r.day; $("schTime").value = r.time || ""; $("schNote").value = r.note || ""; $("schFormTitle").textContent = "✏ Хуваарь засах"; $("schMsg").textContent = ""; $("schModal").classList.add("open"); });
+        const del = el("button", "ghost danger", "🗑"); del.type = "button";
+        del.addEventListener("click", async () => { if (!confirm("Устгах уу?")) return; try { await deleteDoc(doc(db, "schedule", r.id)); loadSch(); } catch (e) { console.error(e); } });
+        line.append(ed, del);
+      }
+      slotBox.append(line);
+    });
+  }
+  window.initHW = function (user, r) {
+    role = r; uid = user.uid; students = null;
+    if (r !== "admin" && r !== "teacher" && r !== "parent" && r !== "student") return;
+    $("hwNew").style.display = staff() ? "" : "none";
+    $("schNew").style.display = role === "admin" ? "" : "none";
+    $("hwRow").style.display = ""; loadHW(); loadSch();
+  };
+  window.hideHW = function () { $("hwRow").style.display = "none"; $("schRow").style.display = "none"; $("hwList").textContent = ""; $("schList").textContent = ""; role = null; };
+  $("hwNew").addEventListener("click", async () => {
+    try { await loadStudents(); } catch (e) { alert("Сурагчдын жагсаалт уншиж чадсангүй."); return; }
+    if (!students.length) { alert("Сурагч алга."); return; }
+    editHW = null; $("hwForm").reset(); fillSel($("hwStudent"), students); $("hwFormTitle").textContent = "＋ Даалгавар"; $("hwMsg").textContent = ""; $("hwModal").classList.add("open");
+  });
+  $("hwCancel").addEventListener("click", () => $("hwModal").classList.remove("open"));
+  $("hwForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const st = students.find(x => x.id === $("hwStudent").value); if (!st) return;
+    const data = { studentId: st.id, studentName: st.name || st.email || "", parentId: st.parentId || "", teacherId: role === "teacher" ? uid : (st.teacherId || uid), teacherName: st.teacherName || "", title: $("hwTitle").value.trim(), note: $("hwNote").value.trim(), due: $("hwDue").value || "" };
+    $("hwSave").disabled = true;
+    try {
+      if (editHW) await updateDoc(doc(db, "homework", editHW.id), { title: data.title, note: data.note, due: data.due });
+      else await addDoc(collection(db, "homework"), Object.assign(data, { done: false, doneAt: "", createdBy: uid, createdAt: serverTimestamp() }));
+      $("hwModal").classList.remove("open"); loadHW();
+    } catch (err) { console.error(err); $("hwMsg").className = "msg err"; $("hwMsg").textContent = err.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Хадгалж чадсангүй."; }
+    $("hwSave").disabled = false;
+  });
+  $("schNew").addEventListener("click", async () => {
+    try { await loadStudents(); } catch (e) { alert("Сурагчдын жагсаалт уншиж чадсангүй."); return; }
+    if (!students.length) { alert("Сурагч алга."); return; }
+    editSch = null; $("schForm").reset(); fillSel($("schStudent"), students); fillSel($("schTeacher"), teachers); { const f = students[0]; if (f && f.teacherId) $("schTeacher").value = f.teacherId; } $("schFormTitle").textContent = "＋ Хуваарь"; $("schMsg").textContent = ""; $("schModal").classList.add("open");
+  });
+  $("schCancel").addEventListener("click", () => $("schModal").classList.remove("open"));
+  $("schForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const st = students.find(x => x.id === $("schStudent").value); if (!st) return;
+    const tc = teachers.find(x => x.id === $("schTeacher").value);
+    const tm = $("schTime").value;
+    if (tm < "09:00" || tm > "19:15") { $("schMsg").className = "msg err"; $("schMsg").textContent = "Цаг 09:00–19:15 хооронд байна (45 минут, 20:00 хүртэл)."; return; }
+    const data = { studentId: st.id, studentName: st.name || st.email || "", parentId: st.parentId || "", teacherId: tc ? tc.id : (st.teacherId || ""), teacherName: tc ? (tc.name || tc.email) : (st.teacherName || ""), day: Number($("schDay").value), time: tm, note: $("schNote").value.trim() };
+    $("schSave").disabled = true;
+    try {
+      if (editSch) await updateDoc(doc(db, "schedule", editSch.id), data);
+      else await addDoc(collection(db, "schedule"), Object.assign(data, { createdAt: serverTimestamp() }));
+      $("schModal").classList.remove("open"); loadSch();
+    } catch (err) { console.error(err); $("schMsg").className = "msg err"; $("schMsg").textContent = err.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Хадгалж чадсангүй."; }
+    $("schSave").disabled = false;
   });
 })();
 </script>
