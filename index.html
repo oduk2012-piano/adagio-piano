@@ -471,8 +471,27 @@
   body.inapp #refreshLogin { display: none; }
   .contact { font-size: 14px; line-height: 1.7; text-align: center; }
   .contact a { color: var(--accent); font-weight: 700; }
+  .contact { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .contact .ctl { font-size: 13px; opacity: .75; letter-spacing: .5px; }
+  .ctrow { display: flex; gap: 18px; }
+  .cbtn { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
+  .cph { background: linear-gradient(135deg,#34c759,#0a9a3a); } .cfb { background: #1877F2; }
+  .cig { background: linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5); }
+  .cnum { font-weight: 700; font-size: 15px; }
+  #miSkin { display: none !important; }
+  .topactions { justify-content: flex-end; }
+  .topactions .me { display: flex !important; margin-right: auto; }
+  .topactions .me .cam, .topactions .me .who, .topactions .me .role { display: none; }
+  .topactions .me .avatar { width: 42px; height: 42px; }
+  body.norole .topactions .me { display: none !important; }
+  .hdbrand { flex-direction: column !important; align-items: center !important; gap: 4px !important; }
+  #hdLogo { height: 54px !important; max-width: 70vw !important; filter: brightness(0) invert(1) !important; }
+  .hdbrand small { text-align: center !important; font-size: 14px !important; flex: none !important; }
   body.norole #bellBtn, body.norole #tabbar, body.norole #heroBox { display: none !important; }
-  body.norole .topbar #logoutBtn { display: inline-flex !important; }
+  body.norole .topactions #logoutBtn { display: inline-flex !important; }
+  .topactions { width: min(100%, 720px); display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+  .topactions #refreshBtn { margin-right: 0; }
+  .topbar { justify-content: flex-start !important; }
   .hdbrand { display: flex; flex-direction: row; align-items: center; gap: 8px; flex: 1; min-width: 0; }
   .hdbrand small { font-family: var(--script, cursive); font-size: 16px; color: var(--gold-1, #E8CE8E); text-align: left; line-height: 1.1; flex: 1; min-width: 0; }
   #kidsRow { display: none !important; }
@@ -496,6 +515,9 @@
   #bellBadge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #E02020; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; display: none; padding: 0 4px; }
   #heroBox { position: relative; width: min(100%, 720px); height: 190px; border-radius: 18px; overflow: hidden; background: #000; }
   #heroImg { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .6s; }
+  .heroar { position: absolute; top: 50%; margin-top: -18px; width: 36px; height: 36px; padding: 0 !important; border-radius: 50%; font-size: 14px; opacity: .9; z-index: 2; }
+  #heroPrev { left: 8px; } #heroNext { right: 8px; }
+  #heroDots i { cursor: pointer; }
   #heroDots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; gap: 5px; justify-content: center; }
   #heroDots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.5); }
   #heroDots i.on { background: #fff; }
@@ -520,6 +542,8 @@
   .achmed img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; }
   #achForm { display: flex; flex-direction: column; gap: 8px; }
   #achForm textarea { font: inherit; padding: 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--soft); color: var(--ink); resize: vertical; }
+  .hicedit { position: absolute; top: 8px; right: 8px; padding: 3px 10px !important; background: rgba(0,0,0,.6) !important; color: #fff !important; box-shadow: none !important; border: 1px solid rgba(255,255,255,.5) !important; }
+  .hic { position: relative; }
   .hicimg { width: 100%; height: 124px; object-fit: cover; display: block; }
   .hibody { padding: 12px; display: flex; flex-direction: column; gap: 4px; }
   .ctbig { width: 100%; border-radius: 12px; display: block; }
@@ -562,7 +586,7 @@
   body.chatopen #tabbar { display: none !important; }
   .hic .tag { align-self: flex-start; background: linear-gradient(180deg, var(--gold-1), var(--gold-2)); color: #1B1408; border-radius: 8px; padding: 1px 8px; font-size: 11px; font-weight: 700; }
   .hic .need { color: #FFB4B4; font-size: 12px; font-weight: 700; }
-  body.inapp #themeBtn, body.inapp #chatFab, body.inapp #musicFab, body.inapp .topbar #logoutBtn { display: none !important; }
+  body.inapp #themeBtn, body.inapp #chatFab, body.inapp #musicFab, body.inapp .topactions #logoutBtn { display: none !important; }
   body.inapp #appView { padding-bottom: 90px; }
   #tabbar { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; background: var(--bar, var(--card)); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; }
   #tabbar button { position: relative; flex: 1; min-width: 0; background: none; box-shadow: none; border: 0; color: var(--ink); opacity: .75; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; padding: 6px 4px; width: auto; }
@@ -884,6 +908,7 @@
   <div id="menuSheet">
     <div class="card">
       <div class="sheet-head"><h2 id="menuTitle">Цэс</h2><button id="menuClose" class="ghost" type="button">✕</button></div>
+      <button id="miContact" class="mi" type="button" style="display:none">✏ Холбоо барих мэдээлэл засах</button>
       <button id="miTeacher" class="mi" type="button" style="display:none">👩‍🏫 Багшийн мэдээлэл (данс, утас)</button>
       <button id="miInfo" class="mi" type="button">📝 Миний мэдээлэл</button>
       <button id="miSkin" class="mi" type="button">🎨 Өнгө сонгох</button>
@@ -971,8 +996,10 @@
       <input id="ctDate" type="text" maxlength="40" placeholder="Огноо (жишээ: 2026-12-20)">
       <input id="ctPlace" type="text" maxlength="80" placeholder="Байршил">
       <textarea id="ctInfo" maxlength="1500" rows="4" placeholder="Дэлгэрэнгүй: нөхцөл, бүртгэл, төлбөр, хугацаа..."></textarea>
-      <label for="ctFile">Зар / постер зураг (заавал биш)</label>
+      <label for="ctFile">📷 Зар / постер зураг оруулах</label>
+      <img id="ctPrev" alt="" style="display:none;width:100%;border-radius:12px">
       <input id="ctFile" type="file" accept="image/*">
+      <label id="ctDelWrap" class="chk" style="display:none"><input id="ctDelImg" type="checkbox"> Одоогийн зургийг хасах</label>
       <div id="ctFormMsg" class="msg"></div>
       <div class="row"><button id="ctSave" type="submit">Нийтлэх</button><button id="ctFormCancel" class="ghost" type="button">Болих</button></div>
     </form>
@@ -993,7 +1020,6 @@
       <h1><img src="logo-full.png" alt="Adagio piano school"></h1>
       <small>Хөгжим таныг сүүдэртэй бүхнээс хамгаална</small>
     </div>
-    <div class="contact" id="loginContact">Холбоо барих: ☎ <a href="tel:77742040">77742040</a> · <a href="https://www.facebook.com/search/top?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer">Facebook</a> · <a href="https://www.instagram.com/explore/search/keyword/?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer">Instagram</a></div>
     <form id="loginForm" class="card" autocomplete="on">
       <h2>Нэвтрэх</h2>
       <div>
@@ -1043,23 +1069,34 @@
       <button id="suBtn" type="submit">Бүртгэл илгээх</button>
       <button id="suBack" class="ghost" type="button">← Нэвтрэх рүү буцах</button>
     </form>
+    <div class="contact" id="loginContact">
+      <span class="ctl">Холбоо барих</span>
+      <div class="ctrow">
+        <a id="cPhone" class="cbtn cph" href="tel:77742040" aria-label="Утас"><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.6a1 1 0 01-.25 1z"/></svg></a>
+        <a id="cFb" class="cbtn cfb" href="https://www.facebook.com/search/top?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M13.5 22v-8.2h2.8l.5-3.3h-3.3V8.4c0-.9.4-1.7 1.8-1.7h1.6V3.8S15.6 3.5 14.3 3.5c-2.8 0-4.4 1.6-4.4 4.5v2.5H7.2v3.3h2.7V22z"/></svg></a>
+        <a id="cIg" class="cbtn cig" href="https://www.instagram.com/explore/search/keyword/?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="#fff" stroke="none"/></svg></a>
+      </div>
+      <span id="cPhoneTxt" class="cnum">77742040</span>
+    </div>
   </div>
 
   <!-- ===== АПП (нэвтэрсний дараа) ===== -->
   <div id="appView" class="view">
-    <div class="topbar">
-      <div class="me" id="meBox" title="Зургаа солих">
+    <div class="topactions">
+      <div class="me" id="meBox" title="Миний профайл">
         <span id="meAvatar"></span><span class="cam">📷</span>
         <div><span class="who" id="whoName"></span><span class="role" id="whoRole"></span></div>
         <input id="photoInput" type="file" accept="image/*" style="display:none">
       </div>
-      <div class="hdbrand"><img id="hdLogo" src="logo-glow.png" alt="Adagio"><small>Хөгжим таныг сүүдэртэй бүхнээс хамгаална</small></div>
       <button id="refreshBtn" type="button" aria-label="Шинэчлэх" title="Апп шинэчлэх">⟳</button>
       <button id="bellBtn" type="button" aria-label="Мэдэгдэл">🔔<span id="bellBadge"></span></button>
       <button id="logoutBtn" class="ghost" type="button">Гарах</button>
     </div>
+    <div class="topbar">
+      <div class="hdbrand"><img id="hdLogo" src="logo-full.png" alt="Adagio piano school"><small>Хөгжим таныг сүүдэртэй бүхнээс хамгаална</small></div>
+    </div>
 
-    <div id="heroBox" style="display:none"><img id="heroImg" alt=""><div id="heroDots"></div></div>
+    <div id="heroBox" style="display:none"><img id="heroImg" alt=""><button id="heroPrev" class="heroar" type="button" aria-label="Өмнөх">◀</button><button id="heroNext" class="heroar" type="button" aria-label="Дараах">▶</button><div id="heroDots"></div></div>
     <div id="kidsRow" class="homesec" style="display:none"><h3 id="kidsTitle">Миний хүүхэд</h3><div id="kidsScroll" class="hscroll"></div></div>
     <div id="hiRow" class="homesec" style="display:none">
       <div class="sheet-head"><h3>🏆 Тэмцээн, уралдаан</h3><button id="ctNew" class="ghost" type="button" style="display:none">＋ Нэмэх</button></div>
@@ -1576,14 +1613,17 @@
     },
     chime() {
       const a = audio();
-      [[880, 0], [1318.5, 0.14]].forEach(([f, t]) => {
-        const o = a.createOscillator(), g = a.createGain(), at = a.currentTime + t;
-        o.type = "sine"; o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, at);
-        g.gain.linearRampToValueAtTime(0.6, at + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.7);
-        o.connect(g); g.connect(master);
-        o.start(at); o.stop(at + 0.75);
+      [[659.3, 0], [783.99, 0.16], [1046.5, 0.32]].forEach(([f, t]) => {
+        const at = a.currentTime + t;
+        [[1, 0.35], [2, 0.08], [3.01, 0.03]].forEach(([m, vol]) => {
+          const o = a.createOscillator(), g = a.createGain();
+          o.type = "sine"; o.frequency.value = f * m;
+          g.gain.setValueAtTime(0.0001, at);
+          g.gain.linearRampToValueAtTime(vol, at + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, at + 1.1);
+          o.connect(g); g.connect(master);
+          o.start(at); o.stop(at + 1.15);
+        });
       });
     }
   };
@@ -2565,7 +2605,7 @@ function paintMe() {
   box.append(avatar(myProfile || { name: auth.currentUser && auth.currentUser.email }, true));
 }
 
-$("meBox").addEventListener("click", () => $("photoInput").click());
+$("meBox").addEventListener("click", () => { if (window.openInfo && auth.currentUser) window.openInfo(Object.assign({ id: auth.currentUser.uid, email: auth.currentUser.email }, myProfile || {})); else $("photoInput").click(); });
 $("photoInput").addEventListener("change", async e => {
   const file = e.target.files && e.target.files[0];
   e.target.value = "";
@@ -4181,7 +4221,7 @@ $("addForm").addEventListener("submit", async e => {
     });
   }
   mkTabs();
-  $("ctNew").addEventListener("click", () => { editing = null; $("ctForm").reset(); $("ctFormTitle").textContent = "＋ Шинэ тэмцээн"; $("ctFormMsg").textContent = ""; $("ctFormModal").classList.add("open"); });
+  $("ctNew").addEventListener("click", () => { editing = null; $("ctForm").reset(); $("ctPrev").style.display = "none"; $("ctDelWrap").style.display = "none"; $("ctFormTitle").textContent = "＋ Шинэ тэмцээн"; $("ctFormMsg").textContent = ""; $("ctFormModal").classList.add("open"); });
   $("ctFormCancel").addEventListener("click", () => $("ctFormModal").classList.remove("open"));
   $("ctForm").addEventListener("submit", async e => {
     e.preventDefault();
@@ -4197,7 +4237,7 @@ $("addForm").addEventListener("submit", async e => {
         if (img.length > 280000) img = await photoToDataUrl(f, 560);
         if (img.length > 295000) throw new Error("big");
         data.img = img;
-      }
+      } else if (editing && $("ctDelImg").checked) data.img = "";
       if (editing) await updateDoc(doc(db, "contests", editing), data);
       else await addDoc(collection(db, "contests"), Object.assign(data, { createdBy: uid, createdAt: serverTimestamp() }));
       $("ctFormModal").classList.remove("open"); load();
@@ -4214,6 +4254,13 @@ $("addForm").addEventListener("submit", async e => {
       if (role === "parent") await Promise.all(list.map(async c => { try { const v = await getDoc(doc(db, "contests", c.id, "votes", uid)); if (v.exists()) myVotes[c.id] = v.data().choice; } catch (_) {} }));
       paint(); feedBell();
     } catch (e) { console.error(e); row.style.display = staff() ? "" : "none"; box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules-д contests шинэчилж Publish хийнэ үү)." : ""; }
+  }
+  function startEdit(c) {
+    editing = c.id; $("ctForm").reset(); $("ctFormTitle").textContent = "✏ Тэмцээн засах";
+    $("ctCat").value = c.cat; $("ctTitle").value = c.title || ""; $("ctDate").value = c.date || ""; $("ctPlace").value = c.place || ""; $("ctInfo").value = c.info || "";
+    $("ctPrev").style.display = c.img ? "" : "none"; if (c.img) $("ctPrev").src = c.img;
+    $("ctDelWrap").style.display = c.img ? "" : "none";
+    $("ctFormMsg").textContent = ""; $("ctFormModal").classList.add("open");
   }
   function feedBell() {
     const recent = Date.now() - 14 * 86400000;
@@ -4235,6 +4282,11 @@ $("addForm").addEventListener("submit", async e => {
       if (meta) body.append(el("small", null, meta));
       if (role === "parent") body.append(el("span", "need", myVotes[c.id] === "yes" ? "✅ Оролцоно" : myVotes[c.id] === "no" ? "❌ Оролцохгүй" : "👉 Санал өгөөгүй"));
       h.append(body);
+      if (role === "admin" || (staff() && c.createdBy === uid)) {
+        const eb = el("button", "hicedit", "✏"); eb.type = "button"; eb.title = "Засах";
+        eb.addEventListener("click", e => { e.stopPropagation(); startEdit(c); });
+        h.append(eb);
+      }
       h.addEventListener("click", () => openDetail(c));
       box.append(h);
     });
@@ -4280,11 +4332,7 @@ $("addForm").addEventListener("submit", async e => {
       m.append(sb, res);
       if (role === "admin" || c.createdBy === uid) {
         const ed = el("button", "ghost", "✏ Засах"); ed.type = "button";
-        ed.addEventListener("click", () => {
-          editing = c.id; $("ctForm").reset(); $("ctFormTitle").textContent = "✏ Тэмцээн засах";
-          $("ctCat").value = c.cat; $("ctTitle").value = c.title || ""; $("ctDate").value = c.date || ""; $("ctPlace").value = c.place || ""; $("ctInfo").value = c.info || "";
-          $("ctFormMsg").textContent = ""; $("ctModal").classList.remove("open"); $("ctFormModal").classList.add("open");
-        });
+        ed.addEventListener("click", () => { $("ctModal").classList.remove("open"); startEdit(c); });
         const del = el("button", "ghost danger", "🗑 Устгах"); del.type = "button";
         del.addEventListener("click", async () => { if (!confirm("Тэмцээнийг устгах уу?")) return; try { await deleteDoc(doc(db, "contests", c.id)); $("ctModal").classList.remove("open"); load(); } catch (e) { console.error(e); } });
         m.append(ed, del);
@@ -4369,9 +4417,15 @@ $("addForm").addEventListener("submit", async e => {
         const dots = $("heroDots"); dots.textContent = "";
         ps.forEach(() => dots.append(document.createElement("i")));
         let k = 0;
-        const show = () => { $("heroImg").src = ps[k].data; Array.from(dots.children).forEach((d, i) => d.classList.toggle("on", i === k)); k = (k + 1) % ps.length; };
-        show(); $("heroBox").style.display = "";
-        if (ps.length > 1) heroTimer = setInterval(show, 4000);
+        const show = n => { k = (n + ps.length) % ps.length; $("heroImg").src = ps[k].data; Array.from(dots.children).forEach((d, i) => d.classList.toggle("on", i === k)); };
+        Array.from(dots.children).forEach((d, i) => d.addEventListener("click", () => show(i)));
+        $("heroPrev").onclick = () => show(k - 1);
+        $("heroNext").onclick = () => show(k + 1);
+        $("heroPrev").style.display = $("heroNext").style.display = ps.length > 1 ? "" : "none";
+        let sx = null; const hb = $("heroBox");
+        hb.ontouchstart = e => { sx = e.touches[0].clientX; };
+        hb.ontouchend = e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) show(k + (dx < 0 ? 1 : -1)); };
+        show(0); $("heroBox").style.display = "";
       }
     } catch (e) { console.error(e); }
   };
@@ -4415,7 +4469,7 @@ $("addForm").addEventListener("submit", async e => {
       : { bg: hsl(h, 70, 96), ink: hsl(h, 45, 14), card: "#fff", soft: hsl(h, 70, 94), line: hsl(h, 45, 85), g1: hsl(h, 80, 90), g2: hsl(h2, 85, 92), note: hsl(h, 70, 50, .3), accent: hsl(h, 70, 42), pink: hsl(h2, 85, 58), bar: hsl(h, 45, 14), "bar-ink": hsl(h, 70, 96), "gold-1": hsl(h, 85, 62), "gold-2": hsl(h, 75, 46), onc };
   }
   const root = document.documentElement;
-  const get = () => { try { return localStorage.getItem("adagioSkin") || "piano"; } catch (_) { return "piano"; } };
+  const get = () => "piano";
   function apply() {
     const k = get();
     NAMES.forEach(n => root.style.removeProperty("--" + n));
@@ -4744,6 +4798,34 @@ $("addForm").addEventListener("submit", async e => {
     } catch (err) { console.error(err); fm.className = "msg err"; fm.textContent = err.message === "big" ? "Зураг хэт том байна." : err.code === "permission-denied" ? "Эрх алга (Rules шалгана уу)." : "Хадгалж чадсангүй."; }
     $("achSave").disabled = false;
   });
+})();
+
+// ===== Холбоо барих (нэвтрэх хуудас): админ засна =====
+(function () {
+  const DEF = { phone: "77742040", fb: "https://www.facebook.com/search/top?q=Adagio%20Piano%20School", ig: "https://www.instagram.com/explore/search/keyword/?q=Adagio%20Piano%20School" };
+  const fix = u => { u = (u || "").trim(); return !u ? "" : /^https?:\/\//i.test(u) ? u : "https://" + u; };
+  function paint(c) {
+    c = Object.assign({}, DEF, c || {});
+    const ph = String(c.phone || "").replace(/[^\d+]/g, "");
+    $("cPhone").href = "tel:" + ph; $("cPhoneTxt").textContent = c.phone || "";
+    $("cFb").href = c.fb || DEF.fb; $("cIg").href = c.ig || DEF.ig;
+    $("cFb").style.display = c.fb === "-" ? "none" : ""; $("cIg").style.display = c.ig === "-" ? "none" : "";
+    return c;
+  }
+  let cur = DEF;
+  try { cur = paint(JSON.parse(localStorage.getItem("adagioContact") || "null")); } catch (_) { paint(); }
+  getDoc(doc(db, "settings", "contact")).then(sn => { if (sn.exists()) { cur = paint(sn.data()); try { localStorage.setItem("adagioContact", JSON.stringify(sn.data())); } catch (_) {} } }).catch(() => {});
+  const m = document.createElement("div"); m.className = "gmodal"; m.id = "ctcModal";
+  m.innerHTML = '<div class="card"><div class="sheet-head"><h2>✏ Холбоо барих мэдээлэл</h2></div><label>Утасны дугаар</label><input id="ctcPh" type="tel"><label>Facebook хаяг (линк)</label><input id="ctcFb" type="url" placeholder="https://facebook.com/..."><label>Instagram хаяг (линк)</label><input id="ctcIg" type="url" placeholder="https://instagram.com/..."><div id="ctcMsg" class="msg"></div><div class="row"><button id="ctcSave" type="button">Хадгалах</button><button id="ctcCancel" class="ghost" type="button">Болих</button></div></div>';
+  document.body.append(m);
+  $("miContact").addEventListener("click", () => { $("menuSheet").classList.remove("open"); $("ctcPh").value = cur.phone || ""; $("ctcFb").value = cur.fb === DEF.fb ? "" : (cur.fb || ""); $("ctcIg").value = cur.ig === DEF.ig ? "" : (cur.ig || ""); $("ctcMsg").textContent = ""; m.classList.add("open"); });
+  $("ctcCancel").addEventListener("click", () => m.classList.remove("open"));
+  $("ctcSave").addEventListener("click", async () => {
+    const d = { phone: $("ctcPh").value.trim(), fb: fix($("ctcFb").value) || DEF.fb, ig: fix($("ctcIg").value) || DEF.ig };
+    try { await setDoc(doc(db, "settings", "contact"), Object.assign({}, d, { updatedAt: serverTimestamp() })); cur = paint(d); try { localStorage.setItem("adagioContact", JSON.stringify(d)); } catch (_) {} m.classList.remove("open"); toast("✓ Хадгаллаа", "Холбоо барих мэдээлэл шинэчлэгдлээ"); }
+    catch (e) { $("ctcMsg").textContent = "Хадгалж чадсангүй: " + (e.code || e.message); }
+  });
+  $("tabbar").addEventListener("click", () => { $("miContact").style.display = chatRole === "admin" ? "" : "none"; }, true);
 })();
 </script>
 <script>
