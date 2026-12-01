@@ -1146,6 +1146,21 @@
       <div id="pvMsg" class="msg"></div>
     </div>
   </div>
+  <div id="docModal" class="gmodal">
+    <form id="docForm" class="card" autocomplete="off">
+      <div class="sheet-head"><h2>📄 Албан баримт хэвлэх</h2></div>
+      <label for="docType">Баримтын төрөл</label>
+      <select id="docType"><option value="schedule">Хичээлийн хуваарь</option><option value="work">Ажлын газрын тодорхойлолт</option><option value="salary">Цалингийн тодорхойлолт</option></select>
+      <label for="docTeacher">Багш</label><select id="docTeacher"></select>
+      <label for="docSign">Гарын үсэг зурах</label>
+      <select id="docSign"><option value="0">Захирал — Д.Дашзэвэг</option><option value="1">Менежер — О.Одбаяр</option><option value="both">Захирал болон Менежер</option></select>
+      <label for="docDate">Огноо</label><input id="docDate" type="date">
+      <label for="docNo">Дугаар (заавал биш)</label><input id="docNo" type="text" maxlength="20">
+      <label for="docPurpose" id="docPurposeL">Хаана өгөх (заавал биш)</label><input id="docPurpose" type="text" maxlength="120" placeholder="Жишээ: банкинд, элчин сайдын яаманд">
+      <div id="docMsg" class="msg"></div>
+      <div class="row"><button type="submit">🖨 Хэвлэх</button><button id="docCancel" class="ghost" type="button">Болих</button></div>
+    </form>
+  </div>
   <div id="ctFormModal" class="gmodal">
     <form id="ctForm" class="card" autocomplete="off">
       <div class="sheet-head"><h2 id="ctFormTitle">＋ Шинэ тэмцээн</h2></div>
@@ -1277,6 +1292,10 @@
       <div id="payFilterBox"></div>
       <div id="paySum" class="hint"></div>
       <div id="payList" class="hwlist"></div>
+    </div>
+    <div id="staffRow" class="homesec" style="display:none">
+      <div class="sheet-head"><h3>🧾 Багшийн мэдээлэл, баримт</h3></div>
+      <div id="staffBody" class="hwlist"></div>
     </div>
     <div id="hwRow" class="homesec" style="display:none">
       <div class="sheet-head"><h3>📚 Даалгавар</h3><button id="hwNew" class="ghost" type="button" style="display:none">＋ Нэмэх</button></div>
@@ -2193,7 +2212,7 @@ onAuthStateChanged(auth, async user => {
     hideGallery();
     hideContests();
     hideHome();
-    hideAch(); window.hideHW && window.hideHW(); window.hidePay && window.hidePay();
+    hideAch(); window.hideHW && window.hideHW(); window.hidePay && window.hidePay(); window.hideStaff && window.hideStaff();
     stopPending();
     try { window.adagioMusic && window.adagioMusic.stop(); $("musicPanel").classList.remove("open"); } catch (_) {}
     if (noticesUnsub) { noticesUnsub(); noticesUnsub = null; }
@@ -2247,7 +2266,7 @@ onAuthStateChanged(auth, async user => {
   initGallery(user, role);
   initContests(user, role);
   initHome(user, role);
-  initAch(user, role); window.initHW && window.initHW(user, role); window.initPay && window.initPay(user, role);
+  initAch(user, role); window.initHW && window.initHW(user, role); window.initPay && window.initPay(user, role); window.initStaff && window.initStaff(user, role);
   watchPending(role);
   $("pianoZone").style.display = role === "parent" ? "none" : "contents";
   if (role === "parent" && !(profile && profile.infoOk)) window.openInfo(Object.assign({ id: user.uid, email: user.email, role }, profile || {}), true);
@@ -5367,6 +5386,7 @@ $("addForm").addEventListener("submit", async e => {
     pg.append(tb); return pg;
   }
   $("schPrint").addEventListener("click", () => {
+    if (window.openDocDialog) { window.openDocDialog("schedule"); return; }
     const rows = window.__sch || [];
     if (!rows.length) { alert("Хэвлэх хуваарь алга."); return; }
     area.textContent = "";
@@ -5599,7 +5619,7 @@ $("addForm").addEventListener("submit", async e => {
 // ===== Компьютер дээр: баруун талын хажуугийн багана (Хичээл, Төлбөр, Даалгавар) =====
 (function () {
   const mq = window.matchMedia("(min-width: 1000px)");
-  const ids = ["todayRow", "payRow", "hwRow"];
+  const ids = ["todayRow", "payRow", "staffRow", "hwRow"];
   let side = null;
   function apply() {
     const view = $("appView");
@@ -5616,6 +5636,117 @@ $("addForm").addEventListener("submit", async e => {
   }
   apply();
   (mq.addEventListener ? mq.addEventListener("change", apply) : mq.addListener(apply));
+})();
+
+// ===== Багшийн мэдээлэл (зөвхөн админ, багш) + албан баримт хэвлэх =====
+(function () {
+  const SIGN = [{ n: "Д.Дашзэвэг", t: "Захирал" }, { n: "О.Одбаяр", t: "Менежер" }];
+  const KNOWN = [["erdenechimeg", "У.Эрдэнэчимэг"], ["tsatsral", "О.Цацрал"], ["cацрал", "О.Цацрал"], ["suren", "У.Сүрэн"], ["gumuda", "Б.Гүмүда"]];
+  const DAYN = ["Даваа", "Мягмар", "Лхагва", "Пүрэв", "Баасан", "Бямба", "Ням"];
+  const pad = n => String(n).padStart(2, "0");
+  const money = n => (Number(n) || 0).toLocaleString("en-US") + "₮";
+  const dmn = iso => { const r = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(iso || ""); return r ? r[1] + " оны " + Number(r[2]) + " дүгээр сарын " + Number(r[3]) + "-ний өдөр" : ""; };
+  const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let role = null, uid = null, teachers = [], staff = {};
+  const guess = u => { const k = ((u.name || "") + " " + (u.email || "")).toLowerCase(); const f = KNOWN.find(x => k.indexOf(x[0]) >= 0); return f ? f[1] : (u.name || u.email || ""); };
+  async function loadTeachers() {
+    if (teachers.length) return;
+    const sn = await getDocs(collection(db, "users")); sn.forEach(d => { const u = Object.assign({ id: d.id }, d.data()); if (u.role === "teacher") teachers.push(u); });
+    teachers.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    if (role === "teacher") teachers = teachers.filter(t => t.id === uid);
+  }
+  async function loadStaff(id) { if (staff[id] !== undefined) return staff[id]; try { const d = await getDoc(doc(db, "staff", id)); staff[id] = d.exists() ? d.data() : null; } catch (_) { staff[id] = null; } return staff[id]; }
+  async function paint() {
+    const box = $("staffBody"); box.textContent = "";
+    try { await loadTeachers(); } catch (e) { console.error(e); box.textContent = "Уншиж чадсангүй."; return; }
+    if (!teachers.length) { box.append(el("p", "hint", "Багш алга.")); return; }
+    for (const t of teachers) {
+      const st = (await loadStaff(t.id)) || {};
+      const it = el("div", "hwi");
+      it.append(el("b", null, "👤 " + (st.fullName || guess(t))));
+      if (role === "admin") {
+        const mk = (lab, type, val, ph) => { const w = el("div"); w.append(el("small", null, lab)); const i = document.createElement("input"); i.type = type; i.value = val || ""; if (ph) i.placeholder = ph; w.append(i); it.append(w); return i; };
+        const fn = mk("Албан ёсны нэр", "text", st.fullName || guess(t), "У.Эрдэнэчимэг");
+        const pos = mk("Албан тушаал", "text", st.position || "Багш");
+        const sd = mk("Ажилд орсон огноо", "date", st.startDate);
+        const sal = mk("Сарын цалин (₮)", "number", st.salary, "0");
+        const msg = el("small", null, "");
+        const bar = el("div", "hwbar");
+        const sv = el("button", null, "Хадгалах"); sv.type = "button";
+        sv.addEventListener("click", async () => {
+          sv.disabled = true; msg.textContent = "";
+          try { const d = { fullName: fn.value.trim(), position: pos.value.trim() || "Багш", startDate: sd.value || "", salary: Number(sal.value) || 0, updatedAt: serverTimestamp() }; await setDoc(doc(db, "staff", t.id), d); staff[t.id] = d; msg.textContent = "Хадгалагдлаа"; }
+          catch (e) { console.error(e); msg.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Хадгалж чадсангүй."; }
+          sv.disabled = false;
+        });
+        const pr = el("button", "ghost", "📄 Баримт"); pr.type = "button"; pr.addEventListener("click", () => window.openDocDialog("work", t.id));
+        bar.append(sv, pr); it.append(bar, msg);
+      } else {
+        it.append(el("small", null, "Албан тушаал: " + (st.position || "Багш")), el("small", null, "Ажилд орсон: " + (dmn(st.startDate) || "—")), el("small", null, "Сарын цалин: " + (st.salary ? money(st.salary) : "—")));
+        const bar = el("div", "hwbar"); const pr = el("button", "ghost", "📄 Баримт авах"); pr.type = "button"; pr.addEventListener("click", () => window.openDocDialog("work", t.id)); bar.append(pr); it.append(bar);
+      }
+      box.append(it);
+    }
+  }
+  window.initStaff = function (user, r) {
+    role = r; uid = user.uid; teachers = []; staff = {};
+    const ok = r === "admin" || r === "teacher";
+    $("staffRow").style.display = ok ? "" : "none";
+    if (ok) paint();
+  };
+  window.hideStaff = function () { $("staffRow").style.display = "none"; $("staffBody").textContent = ""; role = null; };
+  // --- Баримтын цонх
+  window.openDocDialog = async function (type, teacherId) {
+    try { await loadTeachers(); } catch (e) { alert("Багшийн жагсаалт уншиж чадсангүй."); return; }
+    if (!teachers.length) { alert("Багш алга."); return; }
+    const sel = $("docTeacher"); sel.textContent = "";
+    teachers.forEach(t => sel.append(new Option(guess(t) + (t.name && guess(t) !== t.name ? " (" + t.name + ")" : ""), t.id)));
+    sel.value = teacherId || (role === "teacher" ? uid : teachers[0].id);
+    $("docType").value = type || "schedule";
+    const n = new Date(); $("docDate").value = n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate());
+    $("docNo").value = ""; $("docPurpose").value = ""; $("docMsg").textContent = "";
+    sync(); $("docModal").classList.add("open");
+  };
+  function sync() { const sch = $("docType").value === "schedule"; $("docPurpose").style.display = $("docPurposeL").style.display = sch ? "none" : ""; if (role === "teacher") $("docTeacher").disabled = true; }
+  $("docType").addEventListener("change", sync);
+  $("docCancel").addEventListener("click", () => $("docModal").classList.remove("open"));
+  const logoUrl = () => new URL("logo-full.png", document.baseURI).href;
+  function contactTxt() { try { const c = JSON.parse(localStorage.getItem("adagioContact") || "null"); return (c && c.phone) || "77742040"; } catch (_) { return "77742040"; } }
+  function sigBlock(left, signKey) {
+    const sg = signKey === "both" ? SIGN : [SIGN[Number(signKey)]];
+    const cell = (t, n) => '<div class="sg"><div class="sl">' + esc(t) + '</div><div class="ln"></div><div class="sn">' + esc(n) + '</div></div>';
+    return '<div class="sigs">' + (left ? cell(left.t, left.n) : "") + sg.map(x => cell(x.t, x.n)).join("") + '</div>';
+  }
+  $("docForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const type = $("docType").value, t = teachers.find(x => x.id === $("docTeacher").value); if (!t) return;
+    const st = (await loadStaff(t.id)) || {}, full = st.fullName || guess(t), pos = st.position || "Багш";
+    const dateTxt = dmn($("docDate").value), no = $("docNo").value.trim(), purpose = $("docPurpose").value.trim(), signKey = $("docSign").value;
+    let body = "", land = false;
+    if (type === "schedule") {
+      land = true;
+      const rows = (window.__sch || []).filter(r => r.teacherId === t.id);
+      if (!rows.length) { $("docMsg").className = "msg err"; $("docMsg").textContent = "Энэ багшид хуваарь алга."; return; }
+      const endOf = x => { const [h, m] = String(x).split(":").map(Number); const v = h * 60 + m + 45; return pad(Math.floor(v / 60)) + ":" + pad(v % 60); };
+      let tb = "<table><tr><th>Цаг</th>" + DAYN.map(d => "<th>" + d + "</th>").join("") + "</tr>";
+      Array.from(new Set(rows.map(r => r.time))).sort().forEach(tm => { tb += '<tr><td class="tm">' + tm + "–" + endOf(tm) + "</td>"; for (let d = 0; d < 7; d++) tb += "<td>" + esc(rows.filter(r => r.time === tm && r.day === d).map(r => r.studentName || "—").join(", ")) + "</td>"; tb += "</tr>"; });
+      tb += "</table>";
+      body = '<h1>ХИЧЭЭЛИЙН ХУВААРЬ</h1><p class="c">Багш: <b>' + esc(full) + "</b></p>" + tb + '<p class="r">' + esc(dateTxt) + "</p>" + sigBlock({ t: "Багш", n: full }, signKey);
+    } else if (type === "work") {
+      body = '<h1>АЖЛЫН ГАЗРЫН ТОДОРХОЙЛОЛТ</h1><p class="c">' + (no ? "№ " + esc(no) : "№ ........") + '</p><p class="r">' + esc(dateTxt) + "</p>" +
+        "<p>" + esc(full) + " нь манай Adagio Piano School-д " + (st.startDate ? esc(dmn(st.startDate)) + "-ээс хойш " : "") + "<b>" + esc(pos) + "</b> албан тушаалд тасралтгүй ажиллаж байгааг гэрчлэн энэхүү тодорхойлолтыг олгов." + (purpose ? " Тодорхойлолтыг " + esc(purpose) + " хүргүүлэхээр олгов." : "") + "</p>" + sigBlock(null, signKey);
+    } else {
+      body = '<h1>ЦАЛИНГИЙН ТОДОРХОЙЛОЛТ</h1><p class="c">' + (no ? "№ " + esc(no) : "№ ........") + '</p><p class="r">' + esc(dateTxt) + "</p>" +
+        "<p>" + esc(full) + " нь манай Adagio Piano School-д " + (st.startDate ? esc(dmn(st.startDate)) + "-ээс хойш " : "") + "<b>" + esc(pos) + "</b> албан тушаалд ажиллаж байгаа бөгөөд сарын <b>" + (st.salary ? esc(money(st.salary)) : "........") + "</b> цалин авдаг болохыг гэрчлэн энэхүү тодорхойлолтыг олгов." + (purpose ? " Тодорхойлолтыг " + esc(purpose) + " хүргүүлэхээр олгов." : "") + "</p>" + sigBlock(null, signKey);
+    }
+    const css = "@page{size:A4 " + (land ? "landscape" : "portrait") + ";margin:16mm}body{font-family:'Times New Roman',serif;color:#000;margin:0;font-size:" + (land ? "13px" : "16px") + "}.lh{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:22px}.lh img{height:64px;filter:brightness(0)}.lh .co{text-align:right;font-size:13px;line-height:1.4}h1{text-align:center;font-size:20px;margin:6px 0 14px}.c{text-align:center}.r{text-align:right}p{line-height:1.7;text-align:justify}table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}th,td{border:1px solid #000;padding:7px 5px;text-align:center;vertical-align:top}th{background:#e8e8e8}td.tm{font-weight:700;white-space:nowrap}.sigs{display:flex;justify-content:space-around;gap:30px;margin-top:" + (land ? "28px" : "70px") + "}.sg{text-align:center;min-width:180px}.sl{font-weight:700;margin-bottom:34px}.ln{border-bottom:1px solid #000;height:1px;margin:0 8px}.sn{margin-top:6px}";
+    const html = '<!doctype html><html><head><meta charset="utf-8"><title>Баримт</title><style>' + css + '</style></head><body><div class="lh"><img src="' + esc(logoUrl()) + '" alt="Adagio"><div class="co"><b>Adagio Piano School</b><br>Утас: ' + esc(contactTxt()) + "</div></div>" + body + "</body></html>";
+    const w = window.open("", "_blank");
+    if (!w) { $("docMsg").className = "msg err"; $("docMsg").textContent = "Popup хаагдсан байна. Safari-д зөвшөөрнө үү."; return; }
+    w.document.open(); w.document.write(html); w.document.close(); w.focus();
+    setTimeout(() => { try { w.print(); } catch (_) {} }, 700);
+    $("docModal").classList.remove("open");
+  });
 })();
 </script>
 <script>
