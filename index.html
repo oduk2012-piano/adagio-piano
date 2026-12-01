@@ -5151,6 +5151,7 @@ $("addForm").addEventListener("submit", async e => {
     teachers = [];
     snap.forEach(d => { const u = Object.assign({ id: d.id }, d.data()); if (u.role === "student") students.push(u); else if (u.role === "teacher") teachers.push(u); });
     teachers.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    if (role === "teacher") teachers = teachers.filter(t => t.id === uid);
     students.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     if (role === "teacher") { const mine = students.filter(u => u.teacherId === uid); if (mine.length) students = mine; }
     return students;
@@ -5199,7 +5200,7 @@ $("addForm").addEventListener("submit", async e => {
     catch (e) { console.error(e); box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : ""; window.__sch = []; if (window.renderToday) window.renderToday(); return; }
     window.__sch = rows.slice();
     if (window.renderToday) window.renderToday();
-    $("schRow").style.display = (rows.length || role === "admin") ? "" : "none";
+    $("schRow").style.display = (rows.length || staff()) ? "" : "none";
     if (role === "admin") {
       const fb = $("schFilterBox"); fb.textContent = "";
       const sel = el("select"); sel.append(new Option("Бүх багш", ""));
@@ -5208,7 +5209,7 @@ $("addForm").addEventListener("submit", async e => {
       fb.append(sel);
       if (schFilter) rows = rows.filter(r => (r.teacherName || "—") === schFilter);
     }
-    if (!rows.length) { box.append(el("p", "hint", role === "admin" ? "Хуваарь алга. «＋ Нэмэх» дарна уу." : "")); return; }
+    if (!rows.length) { box.append(el("p", "hint", staff() ? "Хуваарь алга. «＋ Нэмэх» дарна уу." : "")); return; }
     const endOf = t => { const [h, m] = String(t).split(":").map(Number); const x = h * 60 + m + 45; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
     const times = Array.from(new Set(rows.map(r => r.time))).sort();
     const wrap = el("div", "schtbl-w"), tb = document.createElement("table"); tb.className = "schtbl";
@@ -5220,9 +5221,9 @@ $("addForm").addEventListener("submit", async e => {
         const td = document.createElement("td");
         rows.filter(r => r.time === t && r.day === d).forEach(r => {
           const nm = (r.studentName || "—") + (role === "admin" && !schFilter && r.teacherName ? " (" + r.teacherName.slice(0, 4) + ")" : "") + (role === "parent" && r.teacherName ? " · " + r.teacherName : "");
-          const ch = el("span", "schchip" + (role === "admin" ? " adm" : ""), nm);
+          const ch = el("span", "schchip" + (role === "admin" || (role === "teacher" && r.teacherId === uid) ? " adm" : ""), nm);
           if (r.note) ch.title = r.note;
-          if (role === "admin") ch.addEventListener("click", async () => { try { await loadStudents(); } catch (_) {} editSch = r; fillSel($("schStudent"), students, r.studentId); fillSel($("schTeacher"), teachers, r.teacherId); $("schForm").reset(); $("schDays").querySelectorAll("input").forEach(x => { x.checked = Number(x.value) === r.day; }); $("schTime").value = r.time || ""; $("schNote").value = r.note || ""; $("schFormTitle").textContent = "✏ Хуваарь засах"; $("schMsg").textContent = ""; $("schDel").style.display = ""; $("schModal").classList.add("open"); });
+          if (role === "admin" || (role === "teacher" && r.teacherId === uid)) ch.addEventListener("click", async () => { try { await loadStudents(); } catch (_) {} editSch = r; fillSel($("schStudent"), students, r.studentId); fillSel($("schTeacher"), teachers, r.teacherId); $("schForm").reset(); $("schDays").querySelectorAll("input").forEach(x => { x.checked = Number(x.value) === r.day; }); $("schTime").value = r.time || ""; $("schNote").value = r.note || ""; $("schFormTitle").textContent = "✏ Хуваарь засах"; $("schMsg").textContent = ""; $("schDel").style.display = ""; $("schModal").classList.add("open"); });
           td.append(ch);
         });
         tr.append(td);
@@ -5236,7 +5237,7 @@ $("addForm").addEventListener("submit", async e => {
     if (r !== "admin" && r !== "teacher" && r !== "parent" && r !== "student") return;
     if (r === "parent" || r === "student") { const first = $("hiRow") || $("achRow"); const k = $("kidsRow"); const anchor = k && k.parentNode ? (k.nextSibling) : null; ["hwRow", "schRow"].forEach(id => { $(id).classList.add("prom"); if (anchor) anchor.parentNode.insertBefore($(id), anchor); }); }
     $("hwNew").style.display = staff() ? "" : "none";
-    $("schNew").style.display = role === "admin" ? "" : "none";
+    $("schNew").style.display = staff() ? "" : "none";
     $("hwRow").style.display = ""; loadHW(); loadSch();
   };
   window.hideHW = function () { $("todayRow").style.display = "none"; $("todayList").textContent = ""; $("hwRow").style.display = "none"; $("schRow").style.display = "none"; $("hwList").textContent = ""; $("schList").textContent = ""; role = null; };
@@ -5276,7 +5277,7 @@ $("addForm").addEventListener("submit", async e => {
     if (tm < "09:00" || tm > "19:15") { $("schMsg").className = "msg err"; $("schMsg").textContent = "Цаг 09:00–19:15 хооронд байна (45 минут, 20:00 хүртэл)."; return; }
     const days = Array.from($("schDays").querySelectorAll("input:checked")).map(x => Number(x.value));
     if (!days.length) { $("schMsg").className = "msg err"; $("schMsg").textContent = "Гараг сонгоно уу."; return; }
-    const data = { studentId: st.id, studentName: st.name || st.email || "", parentId: st.parentId || "", teacherId: tc ? tc.id : (st.teacherId || ""), teacherName: tc ? (tc.name || tc.email) : (st.teacherName || ""), time: tm, note: $("schNote").value.trim() };
+    const data = { studentId: st.id, studentName: st.name || st.email || "", parentId: st.parentId || "", teacherId: role === "teacher" ? uid : (tc ? tc.id : (st.teacherId || "")), teacherName: role === "teacher" ? (teachers[0] ? (teachers[0].name || teachers[0].email) : (st.teacherName || "")) : (tc ? (tc.name || tc.email) : (st.teacherName || "")), time: tm, note: $("schNote").value.trim() };
     $("schSave").disabled = true;
     try {
       let rest = days;
