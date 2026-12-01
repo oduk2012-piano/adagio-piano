@@ -5284,10 +5284,15 @@ $("addForm").addEventListener("submit", async e => {
     const who = $("whoName").textContent || "";
     if (names.length === 1 || !names.length) area.append(sheet("Багш: " + (names[0] || who), rows));
     else names.forEach(n => area.append(sheet("Багш: " + n, by[n])));
-    document.body.classList.add("printsch");
-    const done = () => { document.body.classList.remove("printsch"); window.removeEventListener("afterprint", done); };
-    window.addEventListener("afterprint", done);
-    setTimeout(() => { window.print(); setTimeout(done, 60000); }, 150);
+    const css = "@page{size:A4 landscape;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;margin:0}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:0 0 12px;font-weight:400}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #000;padding:7px 5px;text-align:center;vertical-align:top}th{background:#e8e8e8}td.tm{font-weight:700;white-space:nowrap}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}";
+    const html = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Хичээлийн хуваарь</title><style>" + css + "</style></head><body>" + area.innerHTML + "</body></html>";
+    const w = window.open("", "_blank");
+    if (w) {
+      w.document.open(); w.document.write(html); w.document.close(); w.focus();
+      setTimeout(() => { try { w.print(); } catch (_) {} }, 400);
+    } else {
+      alert("Хэвлэх цонх нээгдсэнгүй. Safari-д popup зөвшөөрч дахин оролдоно уу.");
+    }
   });
 })();
 
