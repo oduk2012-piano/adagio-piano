@@ -5584,19 +5584,21 @@ $("addForm").addEventListener("submit", async e => {
       const p = pays[u.id] || {};
       const it = el("div", "hwi payi" + (p.paid ? " ok" : ""));
       it.append(el("b", "pn", (p.paid ? "✅ " : "⏳ ") + (u.name || u.email)));
-      if (role === "admin") {
+      if (role === "admin" || role === "teacher") {
         const am = document.createElement("input"); am.type = "number"; am.min = "0"; am.placeholder = "Дүн ₮"; am.value = p.amount || "";
-        const b = el("button", p.paid ? "ghost" : "", p.paid ? "↩ Төлөөгүй" : "✓ Төлсөн"); b.type = "button";
-        b.addEventListener("click", async () => {
-          b.disabled = true;
-          const paidNow = !p.paid;
+        const sel = el("select"); sel.append(new Option("⏳ Төлөөгүй", "0"), new Option("✅ Төлсөн", "1")); sel.value = p.paid ? "1" : "0";
+        const stt = el("small", null, "");
+        const save = async () => {
+          const paidNow = sel.value === "1";
+          sel.disabled = am.disabled = true; stt.textContent = "Хадгалж байна...";
           try {
-            await setDoc(doc(db, "payments", u.id + "_" + ymKey()), { studentId: u.id, studentName: u.name || u.email || "", parentId: u.parentId || "", teacherId: u.teacherId || "", ym: ymKey(), paid: paidNow, amount: Number(am.value) || 0, paidAt: paidNow ? new Date().toISOString().slice(0, 10) : "", updatedAt: serverTimestamp() });
-            if (paidNow) window.sendNotice(u.parentId, "paid", (u.name || "Сурагч") + "-ийн " + MN[m] + "-ийн төлбөр хүлээн авлаа. Баярлалаа!", u.id, u.name);
+            await setDoc(doc(db, "payments", u.id + "_" + ymKey()), { studentId: u.id, studentName: u.name || u.email || "", parentId: u.parentId || "", teacherId: role === "teacher" ? uid : (u.teacherId || ""), ym: ymKey(), paid: paidNow, amount: Number(am.value) || 0, paidAt: paidNow ? (p.paidAt || new Date().toISOString().slice(0, 10)) : "", updatedAt: serverTimestamp() });
+            if (paidNow && !p.paid) window.sendNotice(u.parentId, "paid", (u.name || "Сурагч") + "-ийн " + MN[m] + "-ийн төлбөр хүлээн авлаа. Баярлалаа!", u.id, u.name);
             load();
-          } catch (e) { console.error(e); b.disabled = false; alert("Хадгалж чадсангүй" + (e.code === "permission-denied" ? " (эрх алга)" : "") + "."); }
-        });
-        it.append(am, b);
+          } catch (e) { console.error(e); sel.disabled = am.disabled = false; stt.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Хадгалж чадсангүй."; }
+        };
+        sel.addEventListener("change", save); am.addEventListener("change", save);
+        it.append(am, sel, stt);
       } else {
         it.append(el("small", null, p.paid ? "Төлсөн" + (p.paidAt ? " · " + p.paidAt : "") + (p.amount ? " · " + money(p.amount) : "") : "Төлөгдөөгүй"));
       }
