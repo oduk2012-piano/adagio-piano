@@ -552,13 +552,17 @@
   .cnum { font-weight: 700; font-size: 15px; }
   #miSkin { display: none !important; }
   .topactions { justify-content: flex-end; }
-  .topactions .me { display: flex !important; margin-right: auto; }
+  .topactions .me { display: flex !important; order: 3; margin: 0; }
+  #refreshBtn { display: none !important; }
+  #bellBtn { order: 2; }
+  #logoutBtn { order: 4; }
+  #ptr { position: fixed; top: -60px; left: 50%; transform: translateX(-50%); z-index: 200; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; padding: 8px 16px; font-weight: 700; transition: top .15s; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
   .topactions .me .cam, .topactions .me .who, .topactions .me .role { display: none; }
   .topactions .me .avatar { width: 42px; height: 42px; }
   body.norole .topactions .me { display: none !important; }
   .hdbrand { flex-direction: column !important; align-items: center !important; gap: 4px !important; }
-  #hdLogo { height: 54px !important; max-width: 70vw !important; filter: brightness(0) invert(1) !important; }
-  .hdbrand small { text-align: center !important; font-size: 14px !important; flex: none !important; }
+  #hdLogo { height: 100px !important; max-width: 92vw !important; object-fit: contain; filter: brightness(0) invert(1) !important; }
+  .hdbrand small { text-align: center !important; font-size: 19px !important; flex: none !important; }
   body.norole #bellBtn, body.norole #tabbar, body.norole #heroBox { display: none !important; }
   body.norole .topactions #logoutBtn { display: inline-flex !important; }
   .topactions { width: min(100%, 720px); display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
@@ -1190,7 +1194,6 @@
         <a id="cFb" class="cbtn cfb" href="https://www.facebook.com/search/top?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M13.5 22v-8.2h2.8l.5-3.3h-3.3V8.4c0-.9.4-1.7 1.8-1.7h1.6V3.8S15.6 3.5 14.3 3.5c-2.8 0-4.4 1.6-4.4 4.5v2.5H7.2v3.3h2.7V22z"/></svg></a>
         <a id="cIg" class="cbtn cig" href="https://www.instagram.com/explore/search/keyword/?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="#fff" stroke="none"/></svg></a>
       </div>
-      <span id="cPhoneTxt" class="cnum">77742040</span>
     </div>
   </div>
 
@@ -1265,10 +1268,12 @@
     <div id="noRole" class="card" style="display:none">
       <h2>Эрх тохируулагдаагүй</h2>
       <p id="noRoleTxt" style="margin:0;text-align:center">Таны бүртгэл админаас эрх авах хүртэл хүлээнэ үү.</p>
-      <div class="contact">Асуух зүйл байвал холбогдоорой:<br>
-        ☎ <a href="tel:77742040">77742040</a><br>
-        <a href="https://www.facebook.com/search/top?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer">Facebook: Adagio Piano School</a><br>
-        <a href="https://www.instagram.com/explore/search/keyword/?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer">Instagram: Adagio Piano School</a></div>
+      <div class="contact"><span class="ctl">Асуух зүйл байвал холбогдоорой</span>
+        <div class="ctrow">
+          <a id="nPhone" class="cbtn cph" href="tel:77742040" aria-label="Утас"><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.6a1 1 0 01-.25 1z"/></svg></a>
+          <a id="nFb" class="cbtn cfb" href="https://www.facebook.com/search/top?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M13.5 22v-8.2h2.8l.5-3.3h-3.3V8.4c0-.9.4-1.7 1.8-1.7h1.6V3.8S15.6 3.5 14.3 3.5c-2.8 0-4.4 1.6-4.4 4.5v2.5H7.2v3.3h2.7V22z"/></svg></a>
+          <a id="nIg" class="cbtn cig" href="https://www.instagram.com/explore/search/keyword/?q=Adagio%20Piano%20School" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="#fff" stroke="none"/></svg></a>
+        </div></div>
     </div>
 
     <!-- Багшид харагдана -->
@@ -4956,8 +4961,9 @@ $("addForm").addEventListener("submit", async e => {
   function paint(c) {
     c = Object.assign({}, DEF, c || {});
     const ph = String(c.phone || "").replace(/[^\d+]/g, "");
-    $("cPhone").href = "tel:" + ph; $("cPhoneTxt").textContent = c.phone || "";
+    $("cPhone").href = "tel:" + ph;
     $("cFb").href = c.fb || DEF.fb; $("cIg").href = c.ig || DEF.ig;
+    $("nPhone").href = "tel:" + ph; $("nFb").href = c.fb || DEF.fb; $("nIg").href = c.ig || DEF.ig;
     $("cFb").style.display = c.fb === "-" ? "none" : ""; $("cIg").style.display = c.ig === "-" ? "none" : "";
     return c;
   }
@@ -5248,6 +5254,24 @@ $("addForm").addEventListener("submit", async e => {
     window.addEventListener("afterprint", done);
     setTimeout(() => { window.print(); setTimeout(done, 60000); }, 150);
   });
+})();
+
+// ===== Доош татаж шинэчлэх =====
+(function () {
+  const ind = document.createElement("div"); ind.id = "ptr"; ind.textContent = "⟳ Доош татаж шинэчилнэ"; document.body.append(ind);
+  let y0 = null, dy = 0;
+  const blocked = () => document.querySelector(".gmodal.open, #chatPanel.open, #menuSheet.open, #gamesHub.open, #gxModal.open, #bellSheet.open");
+  document.addEventListener("touchstart", e => { y0 = (window.scrollY <= 0 && !blocked() && e.touches.length === 1) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (y0 == null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy > 20) { ind.style.top = Math.min(dy / 2, 70) - 10 + "px"; ind.textContent = dy > 130 ? "⟳ Суллаад шинэчил" : "⟳ Доош татаж шинэчилнэ"; } else ind.style.top = "-60px";
+  }, { passive: true });
+  document.addEventListener("touchend", () => {
+    if (y0 != null && dy > 130) { ind.textContent = "⟳ Шинэчилж байна…"; $("refreshBtn").click(); }
+    else ind.style.top = "-60px";
+    y0 = null; dy = 0;
+  }, { passive: true });
 })();
 </script>
 <script>
