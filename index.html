@@ -536,6 +536,9 @@
     body.printsch #printArea { display: block !important; }
     body.printsch { background: #fff !important; }
   }
+  .tdbtn.on { background: var(--accent) !important; color: #fff !important; }
+  .tdbtn.done.on { background: #2e9e4f !important; border-color: #2e9e4f !important; }
+  .tdbtn.absent.on { background: #c0392b !important; }
   .schday { font-weight: 700; margin-top: 4px; font-family: var(--serif); }
   .catrow { display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px 10px; -webkit-overflow-scrolling: touch; }
   .catchip { flex: 0 0 auto; display: flex !important; flex-direction: column; align-items: center; gap: 6px; background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; color: var(--ink) !important; width: 74px; }
@@ -1228,6 +1231,10 @@
       <div class="achwrap"><button id="achL" class="achar" type="button" aria-label="Зүүн">◀</button><div id="achScroll" class="hscroll"></div><button id="achR" class="achar" type="button" aria-label="Баруун">▶</button></div>
     </div>
 
+    <div id="todayRow" class="homesec" style="display:none">
+      <div class="sheet-head"><h3>✅ Өнөөдрийн хичээл</h3></div>
+      <div id="todayList" class="hwlist"></div>
+    </div>
     <div id="hwRow" class="homesec" style="display:none">
       <div class="sheet-head"><h3>📚 Даалгавар</h3><button id="hwNew" class="ghost" type="button" style="display:none">＋ Нэмэх</button></div>
       <div id="hwList" class="hwlist"></div>
@@ -5101,6 +5108,7 @@ $("addForm").addEventListener("submit", async e => {
     try { const sn = await getDocs(mine("schedule")); sn.forEach(d => rows.push(Object.assign({ id: d.id }, d.data()))); }
     catch (e) { console.error(e); box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : ""; return; }
     window.__sch = rows.slice();
+    if (window.renderToday) window.renderToday();
     $("schRow").style.display = (rows.length || role === "admin") ? "" : "none";
     if (role === "admin") {
       const fb = $("schFilterBox"); fb.textContent = "";
@@ -5141,7 +5149,7 @@ $("addForm").addEventListener("submit", async e => {
     $("schNew").style.display = role === "admin" ? "" : "none";
     $("hwRow").style.display = ""; loadHW(); loadSch();
   };
-  window.hideHW = function () { $("hwRow").style.display = "none"; $("schRow").style.display = "none"; $("hwList").textContent = ""; $("schList").textContent = ""; role = null; };
+  window.hideHW = function () { $("todayRow").style.display = "none"; $("todayList").textContent = ""; $("hwRow").style.display = "none"; $("schRow").style.display = "none"; $("hwList").textContent = ""; $("schList").textContent = ""; role = null; };
   $("hwNew").addEventListener("click", async () => {
     try { await loadStudents(); } catch (e) { alert("Сурагчдын жагсаалт уншиж чадсангүй."); return; }
     if (!students.length) { alert("Сурагч алга."); return; }
@@ -5299,6 +5307,72 @@ $("addForm").addEventListener("submit", async e => {
     else ind.style.top = "-60px";
     y0 = null; dy = 0;
   }, { passive: true });
+})();
+
+// ===== Өнөөдрийн хичээл: нэг товшилтоор ирц тэмдэглэх =====
+(function () {
+  const pad = n => String(n).padStart(2, "0");
+  const BTN = [["done", "✓ Орсон"], ["absent", "✗ Тасалсан"], ["leave", "Ч Чөлөө"], ["sick", "Ө Өвчтэй"]];
+  let busy = false;
+  window.renderToday = async function () {
+    const box = $("todayList"), row = $("todayRow");
+    if (chatRole !== "admin" && chatRole !== "teacher") { row.style.display = "none"; return; }
+    const now = new Date(), wd = (now.getDay() + 6) % 7;
+    const today = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+    const rows = (window.__sch || []).filter(r => r.day === wd).sort((a, b) => String(a.time).localeCompare(String(b.time)));
+    if (!rows.length) { row.style.display = "none"; box.textContent = ""; return; }
+    row.style.display = "";
+    const ym = now.getFullYear() + "-" + pad(now.getMonth() + 1);
+    const seen = {};
+    const items = await Promise.all(rows.map(async r => {
+      const k = seen[r.studentId] = (seen[r.studentId] || 0) + 1;
+      let st = { id: r.studentId, name: r.studentName }, ldoc = { marks: {}, info: {} };
+      try { const u = await getDoc(doc(db, "users", r.studentId)); if (u.exists()) st = Object.assign({ id: r.studentId }, u.data()); } catch (_) {}
+      try { const l = await getDoc(doc(db, "lessons", ymId(r.studentId, now.getFullYear(), now.getMonth() + 1))); if (l.exists()) ldoc = { marks: l.data().marks || {}, info: l.data().info || {} }; } catch (_) {}
+      return { r, k, st, ldoc };
+    }));
+    box.textContent = "";
+    items.forEach(({ r, k, st, ldoc }) => {
+      const N = Number(st.plan) === 24 ? 24 : 12;
+      const idxs = Object.keys(ldoc.info).filter(i => ldoc.info[i] && ldoc.info[i].date === today && ldoc.marks[i]).map(Number).sort((a, b) => a - b);
+      const cur = idxs[k - 1] ? ldoc.marks[idxs[k - 1]] : "";
+      const it = el("div", "hwi");
+      it.append(el("b", null, "🕒 " + r.time + " · " + (r.studentName || st.name || "—")), el("small", null, (chatRole === "admin" && r.teacherName ? "Багш: " + r.teacherName + " · " : "") + "Энэ сарын " + Object.keys(ldoc.marks).length + "/" + N));
+      const bar = el("div", "hwbar");
+      BTN.forEach(([key, label]) => {
+        const b = el("button", "ghost tdbtn " + key + (cur === key ? " on" : ""), label); b.type = "button";
+        b.addEventListener("click", async () => {
+          if (busy) return; busy = true;
+          try {
+            const fresh = await getDoc(doc(db, "lessons", ymId(r.studentId, now.getFullYear(), now.getMonth() + 1)));
+            const marks = Object.assign({}, fresh.exists() ? fresh.data().marks : {}), info = Object.assign({}, fresh.exists() ? fresh.data().info : {});
+            const mine = Object.keys(info).filter(i => info[i] && info[i].date === today && marks[i]).map(Number).sort((a, b) => a - b);
+            let i = mine[k - 1];
+            if (!i) { for (let j = 1; j <= N; j++) if (!marks[j]) { i = j; break; } }
+            if (!i) { alert("Энэ сарын " + N + " хичээл дүүрсэн байна."); busy = false; return; }
+            const clear = marks[i] === key;
+            if (clear) { delete marks[i]; if (info[i]) { delete info[i].date; if (!info[i].note) delete info[i]; } }
+            else { marks[i] = key; info[i] = Object.assign({}, info[i], { date: today }); }
+            await setDoc(doc(db, "lessons", ymId(r.studentId, now.getFullYear(), now.getMonth() + 1)), { studentId: r.studentId, teacherId: auth.currentUser.uid, ym, marks, info, updatedAt: serverTimestamp() });
+            busy = false;
+            await window.renderToday();
+            if (!clear && key === "done" && (i === N - 1 || i === N)) {
+              if (!st.parentId) { alert("Эцэг эх холбогдоогүй тул төлбөрийн сануулга явсангүй."); return; }
+              if (await payNoticeExists(st, i, ym)) return;
+              const pick = await askChoice(i === N ? N + "-р хичээл орж дууслаа. Эцэг эхэд «Төлбөрөө багшид шилжүүлэх үү?» гэсэн сануулга илгээх үү?" : (N - 1) + "-р хичээл орлоо. Эцэг эхэд төлбөрийн сануулга илгээх үү?", ["📨 Илгээх", "Төлбөр орсон — илгээхгүй"]);
+              if (pick !== 0) return;
+              const def = await payDefault(st, i);
+              const edited = prompt("Эцэг эхэд очих мэдэгдэл (хүсвэл засаарай):", def.slice(0, 400));
+              if (edited === null) return;
+              const rr = await sendPayReminder(st, i, ym, edited); if (rr) alert(rr);
+            }
+          } catch (e) { console.error(e); busy = false; alert("Хадгалж чадсангүй" + (e.code === "permission-denied" ? " (эрх алга)" : "") + "."); }
+        });
+        bar.append(b);
+      });
+      it.append(bar); box.append(it);
+    });
+  };
 })();
 </script>
 <script>
