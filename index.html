@@ -1104,6 +1104,7 @@
       <div id="calGrid" class="calgrid"></div>
       <div class="calleg">🎹 хичээл · 📚 даалгавар · 🏆 тэмцээн</div>
       <div id="calDetail" class="hwlist"></div>
+      <div id="calNote" style="display:none"><label for="calNoteTxt">📝 Миний тэмдэглэл</label><textarea id="calNoteTxt" rows="3" maxlength="1000" placeholder="Энэ өдрийн ажил, тэмдэглэл..."></textarea><div class="row"><button id="calNoteSave" type="button">Хадгалах</button><button id="calNoteDel" class="ghost danger" type="button">🗑 Устгах</button></div><div id="calNoteMsg" class="msg"></div></div>
     </div>
   </div>
   <div id="ctFormModal" class="gmodal">
@@ -1288,7 +1289,7 @@
     <!-- Багш: хичээлийн бүртгэл -->
     <div id="lessonPanel" class="home card" style="display:none">
       <h2>Хичээлийн бүртгэл</h2>
-      <p class="sub">Сард 12 хичээл. Хичээл бүр дээр дарж тэмдэглэнэ.</p>
+      <p class="sub">Сард 12 (эсвэл 24) хичээл. Хичээл бүр дээр дарж тэмдэглэнэ.</p>
       <div class="bar-top" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <label for="lessonStudent" style="margin:0">Сурагч</label>
         <select id="lessonStudent" style="width:auto;flex:1;min-width:160px"></select>
@@ -2910,6 +2911,7 @@ function monthWindow() {
 const keyOf = w => w.y + "-" + String(w.m).padStart(2, "0");
 
 function lessonWidget(box, student, editable, history) {
+  const N = Number(student.plan) === 24 ? 24 : 12;
   if (history === undefined) history = editable;
   box.textContent = "";
   const win = monthWindow();
@@ -3003,9 +3005,9 @@ function lessonWidget(box, student, editable, history) {
     const cnt = countMarks(marks);
     sum.textContent = win[sel].y + " оны " + win[sel].m + "-р сар: орсон " + cnt.done +
       " · тасалсан " + cnt.absent + " · чөлөөтэй " + cnt.leave + " · өвчтэй " + cnt.sick +
-      " · үлдсэн " + Math.max(0, 12 - cnt.done - cnt.absent - cnt.leave - cnt.sick) + " (12-оос)";
+      " · үлдсэн " + Math.max(0, N - cnt.done - cnt.absent - cnt.leave - cnt.sick) + " (" + N + "-оос)";
     cells.textContent = "";
-    for (let i = 1; i <= 12; i++) {
+    for (let i = 1; i <= N; i++) {
       const v = marks[i] || "";
       const inf = info[i] || {};
       const c = el("button", "cell" + (v ? " " + v : "") + (i === selected ? " pick" : "") +
@@ -3083,12 +3085,12 @@ function lessonWidget(box, student, editable, history) {
     paint();
     const ymNow = keyOf(win[sel]);
     persist().then(async ok => {
-      if (!(ok && editable && next === "done" && (i === 11 || i === 12))) return;
+      if (!(ok && editable && next === "done" && (i === N - 1 || i === N))) return;
       if (!student.parentId) { st.className = "msg err"; st.textContent = "Хадгалагдлаа · Эцэг эх холбогдоогүй тул төлбөрийн сануулга явсангүй."; return; }
       if (await payNoticeExists(student, i, ymNow)) return;
-      const pick = await askChoice(i === 12
-        ? "12-р хичээл орж дууслаа. Эцэг эхэд «Төлбөрөө багшид шилжүүлэх үү?» гэсэн сануулга илгээх үү?"
-        : "11-р хичээл орлоо. Эцэг эхэд төлбөрийн сануулга илгээх үү?",
+      const pick = await askChoice(i === N
+        ? N + "-р хичээл орж дууслаа. Эцэг эхэд «Төлбөрөө багшид шилжүүлэх үү?» гэсэн сануулга илгээх үү?"
+        : (N - 1) + "-р хичээл орлоо. Эцэг эхэд төлбөрийн сануулга илгээх үү?",
         ["📨 Илгээх", "Төлбөр орсон — илгээхгүй"]);
       if (pick !== 0) { st.className = "msg ok"; st.textContent = "Хадгалагдлаа · Сануулга илгээсэнгүй."; return; }
       const def = await payDefault(student, i);
@@ -3453,9 +3455,10 @@ async function payDefault(student, n) {
   } catch (_) {}
   const tname = (myProfile && myProfile.name) || me.email;
   const nm = student.name || "Сурагч";
-  return n === 12
-    ? nm + "-ийн пиано хичээлийн 12 орол орж дууссан байна. Та төлбөрийг " + tname + " багшид шилжүүлэх үү?" + bankTxt
-    : nm + "-ийн " + n + "-р хичээл боллоо. Удахгүй 12 хичээл дуусна — сарын төлбөрөө " + tname + " багшид шилжүүлнэ үү." + bankTxt;
+  const N = Number(student.plan) === 24 ? 24 : 12;
+  return n === N
+    ? nm + "-ийн пиано хичээлийн " + N + " орол орж дууссан байна. Та төлбөрийг " + tname + " багшид шилжүүлэх үү?" + bankTxt
+    : nm + "-ийн " + n + "-р хичээл боллоо. Удахгүй " + N + " хичээл дуусна — сарын төлбөрөө " + tname + " багшид шилжүүлнэ үү." + bankTxt;
 }
 async function sendPayReminder(student, n, ym, custom) {
   if (!student.parentId) return "Эцэг эх холбогдоогүй тул төлбөрийн сануулга явсангүй.";
@@ -3471,9 +3474,10 @@ async function sendPayReminder(student, n, ym, custom) {
     } catch (_) {}
     const tname = (myProfile && myProfile.name) || me.email;
     const nm = student.name || "Сурагч";
-    const text = (custom && custom.trim()) ? custom.trim().slice(0, 400) : (n === 12
-      ? nm + "-ийн пиано хичээлийн 12 орол орж дууссан байна. Та төлбөрийг " + tname + " багшид шилжүүлэх үү?" + bankTxt
-      : nm + "-ийн " + n + "-р хичээл боллоо. Удахгүй 12 хичээл дуусна — сарын төлбөрөө " + tname + " багшид шилжүүлнэ үү." + bankTxt).slice(0, 400);
+    const N = Number(student.plan) === 24 ? 24 : 12;
+    const text = (custom && custom.trim()) ? custom.trim().slice(0, 400) : (n === N
+      ? nm + "-ийн пиано хичээлийн " + N + " орол орж дууссан байна. Та төлбөрийг " + tname + " багшид шилжүүлэх үү?" + bankTxt
+      : nm + "-ийн " + n + "-р хичээл боллоо. Удахгүй " + N + " хичээл дуусна — сарын төлбөрөө " + tname + " багшид шилжүүлнэ үү." + bankTxt).slice(0, 400);
     await setDoc(ref, {
       to: student.parentId, studentId: student.id, studentName: nm,
       teacherId: me.uid, teacherName: tname, kind: "pay", n, ym,
@@ -3657,7 +3661,16 @@ async function loadUsers() {
         pSel.addEventListener("change", save);
         tWrap.append(tSel);
         pWrap.append(pSel);
-        box.append(tWrap, pWrap, st);
+        const plWrap = el("div"); plWrap.append(el("label", null, "Сарын хичээлийн тоо"));
+        const plSel = el("select"); plSel.append(new Option("12 хичээл", "12"), new Option("24 хичээл", "24"));
+        plSel.value = String(Number(u.plan) === 24 ? 24 : 12);
+        plSel.addEventListener("change", async () => {
+          st.className = "st"; st.textContent = "Хадгалж байна...";
+          try { await updateDoc(doc(db, "users", u.id), { plan: Number(plSel.value) }); u.plan = Number(plSel.value); st.textContent = "Хадгалагдлаа"; }
+          catch (err) { st.className = "st err"; st.textContent = "Хадгалж чадсангүй."; console.error(err); }
+        });
+        plWrap.append(plSel);
+        box.append(tWrap, pWrap, plWrap, st);
         row.append(box);
         row.append(lockControls(u, loadUsers));
       }
@@ -5178,7 +5191,7 @@ $("addForm").addEventListener("submit", async e => {
 (function () {
   const MN = ["1-р сар", "2-р сар", "3-р сар", "4-р сар", "5-р сар", "6-р сар", "7-р сар", "8-р сар", "9-р сар", "10-р сар", "11-р сар", "12-р сар"];
   const WD = ["Да", "Мя", "Лх", "Пү", "Ба", "Бя", "Ня"], WDF = ["Даваа", "Мягмар", "Лхагва", "Пүрэв", "Баасан", "Бямба", "Ням"];
-  let y, m, sel = null, contests = [];
+  let y, m, sel = null, contests = [], notes = {};
   const pad = n => String(n).padStart(2, "0");
   const iso = (a, b, c) => a + "-" + pad(b) + "-" + pad(c);
   const endOf = t => { const [h, mm] = String(t).split(":").map(Number); const x = h * 60 + mm + 45; return pad(Math.floor(x / 60)) + ":" + pad(x % 60); };
@@ -5195,7 +5208,7 @@ $("addForm").addEventListener("submit", async e => {
       const dt = iso(y, m + 1, d), wd = (new Date(y, m, d).getDay() + 6) % 7;
       const b = el("button", "cd" + (dt === tIso ? " today" : "") + (dt === sel ? " sel" : "")); b.type = "button";
       b.append(el("span", "", String(d)));
-      const mk = (sch.some(r => r.day === wd) ? "🎹" : "") + (hw.some(h => h.due === dt && !h.done) ? "📚" : "") + (contests.some(c => ctDate(c) === dt) ? "🏆" : "");
+      const mk = (sch.some(r => r.day === wd) ? "🎹" : "") + (hw.some(h => h.due === dt && !h.done) ? "📚" : "") + (contests.some(c => ctDate(c) === dt) ? "🏆" : "") + (notes[dt] ? "📝" : "");
       b.append(el("small", "", mk));
       b.addEventListener("click", () => { sel = dt; paint(); detail(dt, wd); });
       g.append(b);
@@ -5209,13 +5222,27 @@ $("addForm").addEventListener("submit", async e => {
     (window.__hw || []).filter(h => h.due === dt).forEach(h => { const it = el("div", "hwi" + (h.done ? " done" : "")); it.append(el("b", null, (h.done ? "✅ " : "📚 ") + h.title), el("small", null, h.studentName || "")); box.append(it); });
     contests.filter(c => ctDate(c) === dt).forEach(c => { const it = el("div", "hwi"); it.append(el("b", null, "🏆 " + (c.title || "Тэмцээн")), el("small", null, c.place || "")); box.append(it); });
     if (box.children.length === 1) box.append(el("p", "hint", "Энэ өдөр төлөвлөгөө алга."));
+    $("calNote").style.display = ""; $("calNoteTxt").value = notes[dt] || ""; $("calNoteMsg").textContent = ""; $("calNoteDel").style.display = notes[dt] ? "" : "none";
   }
   $("tabCal").addEventListener("click", async () => {
     $("menuSheet").classList.remove("open"); $("chatPanel").classList.remove("open");
-    const n = new Date(); y = n.getFullYear(); m = n.getMonth(); sel = null; $("calDetail").textContent = "";
+    const n = new Date(); y = n.getFullYear(); m = n.getMonth(); sel = null; $("calDetail").textContent = ""; $("calNote").style.display = "none";
     $("calModal").classList.add("open"); paint();
     try { const sn = await getDocs(collection(db, "contests")); contests = []; sn.forEach(d => contests.push(d.data())); paint(); } catch (_) { contests = []; }
+    try { const u = auth.currentUser; const sn = await getDocs(query(collection(db, "notes"), where("uid", "==", u.uid))); notes = {}; sn.forEach(d => { const x = d.data(); if (x.date && x.text) notes[x.date] = x.text; }); paint(); } catch (_) { notes = {}; }
   });
+  async function saveNote(del) {
+    if (!sel) return; const u = auth.currentUser, msg = $("calNoteMsg"); const text = del ? "" : $("calNoteTxt").value.trim();
+    try {
+      const ref = doc(db, "notes", u.uid + "_" + sel);
+      if (!text) { await deleteDoc(ref); delete notes[sel]; }
+      else { await setDoc(ref, { uid: u.uid, date: sel, text, updatedAt: serverTimestamp() }); notes[sel] = text; }
+      msg.className = "msg ok"; msg.textContent = text ? "Хадгалагдлаа" : "Устгагдлаа";
+      $("calNoteDel").style.display = text ? "" : "none"; if (!text) $("calNoteTxt").value = ""; paint();
+    } catch (e) { console.error(e); msg.className = "msg err"; msg.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Хадгалж чадсангүй."; }
+  }
+  $("calNoteSave").addEventListener("click", () => saveNote(false));
+  $("calNoteDel").addEventListener("click", () => saveNote(true));
   $("calPrev").addEventListener("click", () => { m--; if (m < 0) { m = 11; y--; } paint(); });
   $("calNext").addEventListener("click", () => { m++; if (m > 11) { m = 0; y++; } paint(); });
   $("calClose").addEventListener("click", () => $("calModal").classList.remove("open"));
