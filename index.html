@@ -5106,7 +5106,7 @@ $("addForm").addEventListener("submit", async e => {
     const box = $("schList"); box.textContent = "";
     let rows = [];
     try { const sn = await getDocs(mine("schedule")); sn.forEach(d => rows.push(Object.assign({ id: d.id }, d.data()))); }
-    catch (e) { console.error(e); box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : ""; return; }
+    catch (e) { console.error(e); box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : ""; window.__sch = []; if (window.renderToday) window.renderToday(); return; }
     window.__sch = rows.slice();
     if (window.renderToday) window.renderToday();
     $("schRow").style.display = (rows.length || role === "admin") ? "" : "none";
@@ -5320,8 +5320,8 @@ $("addForm").addEventListener("submit", async e => {
     const now = new Date(), wd = (now.getDay() + 6) % 7;
     const today = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
     const rows = (window.__sch || []).filter(r => r.day === wd).sort((a, b) => String(a.time).localeCompare(String(b.time)));
-    if (!rows.length) { row.style.display = "none"; box.textContent = ""; return; }
     row.style.display = "";
+    if (!rows.length) { box.textContent = ""; box.append(el("p", "hint", "Өнөөдөр хуваарьт хичээл алга. (Хуваарийг админ «🗓 Хичээлийн хуваарь» хэсэгт оруулна.)")); return; }
     const ym = now.getFullYear() + "-" + pad(now.getMonth() + 1);
     const seen = {};
     const items = await Promise.all(rows.map(async r => {
