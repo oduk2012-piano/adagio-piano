@@ -546,6 +546,25 @@
   .gp .tick { position: absolute; top: 6px; left: 6px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
   .gp.picked .tick { background: var(--accent); }
   .gp { position: relative; }
+  @media (min-width: 1000px) {
+    #appView.show { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 28px; max-width: 1240px; margin: 0 auto; align-items: start; padding: 0 28px; box-sizing: border-box; }
+    #appView > * { grid-column: 1 / -1; width: 100% !important; max-width: none !important; box-sizing: border-box; }
+    #appView > #hiRow, #appView > #achRow, #appView > #todayRow, #appView > #hwRow, #appView > #payRow { grid-column: auto; }
+    #appView > .topactions { justify-content: flex-end; }
+    #appView > .topbar { display: flex; justify-content: center !important; }
+    #heroBox { height: 300px !important; }
+    .galphotos { grid-template-columns: repeat(5, 1fr) !important; }
+    .gmodal .card { width: min(100%, 560px); }
+    #tabbar { left: 50% !important; right: auto !important; width: min(100%, 760px) !important; transform: translateX(-50%); border-radius: 18px 18px 0 0; box-sizing: border-box; }
+  }
+  @media (min-width: 1400px) {
+    #appView.show { max-width: 1400px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #appView > #hiRow, #appView > #achRow { grid-column: span 1; }
+  }
+  .payi { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .payi .pn { flex: 1 1 120px; min-width: 100px; }
+  .payi input { width: 110px; }
+  .payi.ok { border-color: #2e9e4f; }
   .schday { font-weight: 700; margin-top: 4px; font-family: var(--serif); }
   .catrow { display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px 10px; -webkit-overflow-scrolling: touch; }
   .catchip { flex: 0 0 auto; display: flex !important; flex-direction: column; align-items: center; gap: 6px; background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; color: var(--ink) !important; width: 74px; }
@@ -1258,6 +1277,13 @@
     <div id="todayRow" class="homesec" style="display:none">
       <div class="sheet-head"><h3>✅ Өнөөдрийн хичээл</h3></div>
       <div id="todayList" class="hwlist"></div>
+    </div>
+    <div id="payRow" class="homesec" style="display:none">
+      <div class="sheet-head"><h3 id="payTitle">💰 Төлбөр</h3></div>
+      <div class="calnav"><button id="payPrev" class="ghost" type="button">◀</button><b id="payMonth"></b><button id="payNext" class="ghost" type="button">▶</button></div>
+      <div id="payFilterBox"></div>
+      <div id="paySum" class="hint"></div>
+      <div id="payList" class="hwlist"></div>
     </div>
     <div id="hwRow" class="homesec" style="display:none">
       <div class="sheet-head"><h3>📚 Даалгавар</h3><button id="hwNew" class="ghost" type="button" style="display:none">＋ Нэмэх</button></div>
@@ -2174,7 +2200,7 @@ onAuthStateChanged(auth, async user => {
     hideGallery();
     hideContests();
     hideHome();
-    hideAch(); window.hideHW && window.hideHW();
+    hideAch(); window.hideHW && window.hideHW(); window.hidePay && window.hidePay();
     stopPending();
     try { window.adagioMusic && window.adagioMusic.stop(); $("musicPanel").classList.remove("open"); } catch (_) {}
     if (noticesUnsub) { noticesUnsub(); noticesUnsub = null; }
@@ -2228,7 +2254,7 @@ onAuthStateChanged(auth, async user => {
   initGallery(user, role);
   initContests(user, role);
   initHome(user, role);
-  initAch(user, role); window.initHW && window.initHW(user, role);
+  initAch(user, role); window.initHW && window.initHW(user, role); window.initPay && window.initPay(user, role);
   watchPending(role);
   $("pianoZone").style.display = role === "parent" ? "none" : "contents";
   if (role === "parent" && !(profile && profile.infoOk)) window.openInfo(Object.assign({ id: user.uid, email: user.email, role }, profile || {}), true);
@@ -3443,7 +3469,7 @@ function initNotices(user, role) {
     window.bellNoticeIds = rows.filter(n => !n.read).map(n => n.id);
     rows.filter(n => !n.read).forEach(n => {
       const row = el("div", "notice");
-      row.append(el("span", null, (n.kind === "ack" ? "✅ " : "💳 ") + (n.text || "Мэдэгдэл")));
+      row.append(el("span", null, ({ ack: "✅ ", hw: "📚 ", sch: "🗓 ", paid: "💰 " }[n.kind] || "💳 ") + (n.text || "Мэдэгдэл")));
       const b = el("button", "ghost", role === "parent" ? "Ойлголоо" : "Ок");
       b.type = "button";
       b.addEventListener("click", async () => {
@@ -3469,13 +3495,22 @@ function initNotices(user, role) {
     if (fresh.length) {
       const f = fresh[0].doc.data();
       const t = f.text || "Мэдэгдэл";
-      const ttl = f.kind === "ack" ? "✅ Эцэг эх ойлголоо" : "💳 Төлбөрийн сануулга";
+      const ttl = { ack: "✅ Эцэг эх ойлголоо", hw: "📚 Шинэ даалгавар", sch: "🗓 Хуваарь өөрчлөгдлөө", paid: "💰 Төлбөр хүлээн авлаа" }[f.kind] || "💳 Төлбөрийн сануулга";
       toast(ttl, t, null);
       chime();
       try { if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification(ttl, { body: t }); } catch (_) {}
     }
   }, err => console.error(err));
 }
+
+async function sendNotice(to, kind, text, studentId, studentName) {
+  if (!to) return;
+  const me = auth.currentUser;
+  try {
+    await addDoc(collection(db, "notices"), { to, studentId: studentId || "", studentName: studentName || "", teacherId: me.uid, teacherName: (myProfile && myProfile.name) || me.email || "", kind, n: 0, ym: "", text: String(text).slice(0, 400), createdAt: serverTimestamp(), read: false });
+  } catch (e) { console.error(e); }
+}
+window.sendNotice = sendNotice;
 
 async function payNoticeExists(student, n, ym) {
   try { return (await getDoc(doc(db, "notices", "pay_" + student.id + "_" + ym + "_" + n))).exists(); }
@@ -5218,7 +5253,10 @@ $("addForm").addEventListener("submit", async e => {
     $("hwSave").disabled = true;
     try {
       if (editHW) await updateDoc(doc(db, "homework", editHW.id), { title: data.title, note: data.note, due: data.due });
-      else await addDoc(collection(db, "homework"), Object.assign(data, { done: false, doneAt: "", createdBy: uid, createdAt: serverTimestamp() }));
+      else {
+        await addDoc(collection(db, "homework"), Object.assign(data, { done: false, doneAt: "", createdBy: uid, createdAt: serverTimestamp() }));
+        window.sendNotice(data.parentId, "hw", data.studentName + "-д шинэ даалгавар: " + data.title + (data.due ? " (хугацаа: " + data.due + ")" : ""), data.studentId, data.studentName);
+      }
       $("hwModal").classList.remove("open"); loadHW();
     } catch (err) { console.error(err); $("hwMsg").className = "msg err"; $("hwMsg").textContent = err.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Хадгалж чадсангүй."; }
     $("hwSave").disabled = false;
@@ -5244,6 +5282,10 @@ $("addForm").addEventListener("submit", async e => {
       let rest = days;
       if (editSch) { await updateDoc(doc(db, "schedule", editSch.id), Object.assign({}, data, { day: days[0] })); rest = days.slice(1); }
       for (const d of rest) await addDoc(collection(db, "schedule"), Object.assign({}, data, { day: d, createdAt: serverTimestamp() }));
+      const dn = days.map(x => DAYS[x]).join(", ");
+      const txt = data.studentName + "-ийн хичээлийн хуваарь " + (editSch ? "өөрчлөгдлөө" : "нэмэгдлээ") + ": " + dn + " " + data.time + " (45 мин)";
+      window.sendNotice(data.parentId, "sch", txt, data.studentId, data.studentName);
+      if (data.teacherId && data.teacherId !== uid) window.sendNotice(data.teacherId, "sch", txt, data.studentId, data.studentName);
       $("schModal").classList.remove("open"); loadSch();
     } catch (err) { console.error(err); $("schMsg").className = "msg err"; $("schMsg").textContent = err.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Хадгалж чадсангүй."; }
     $("schSave").disabled = false;
@@ -5486,6 +5528,78 @@ $("addForm").addEventListener("submit", async e => {
     if (msg.className.indexOf("err") < 0) msg.textContent = ok + " зураг нэмэгдлээ.";
     await window.loadHero(); paintGrid();
   });
+})();
+
+// ===== Төлбөрийн хяналт =====
+(function () {
+  const pad = n => String(n).padStart(2, "0");
+  let role = null, uid = null, y, m, students = [], pays = {}, filt = "";
+  const MN = ["1-р сар", "2-р сар", "3-р сар", "4-р сар", "5-р сар", "6-р сар", "7-р сар", "8-р сар", "9-р сар", "10-р сар", "11-р сар", "12-р сар"];
+  const ymKey = () => y + "-" + pad(m + 1);
+  const money = n => (Number(n) || 0).toLocaleString("en-US") + "₮";
+  async function load() {
+    $("payMonth").textContent = y + " он · " + MN[m];
+    const box = $("payList"); box.textContent = "Уншиж байна...";
+    try {
+      if (role === "admin" || role === "teacher") {
+        if (!students.length) { const sn = await getDocs(collection(db, "users")); sn.forEach(d => { const u = Object.assign({ id: d.id }, d.data()); if (u.role === "student") students.push(u); }); students.sort((a, b) => (a.name || "").localeCompare(b.name || "")); if (role === "teacher") { const mine = students.filter(u => u.teacherId === uid); if (mine.length) students = mine; } }
+      } else if (role === "parent") {
+        const sn = await getDocs(query(collection(db, "users"), where("parentId", "==", uid))); students = []; sn.forEach(d => students.push(Object.assign({ id: d.id }, d.data())));
+      }
+      pays = {};
+      const q = role === "admin" || role === "teacher" ? query(collection(db, "payments"), where("ym", "==", ymKey())) : query(collection(db, "payments"), where("parentId", "==", uid));
+      const ps = await getDocs(q); ps.forEach(d => { const v = d.data(); if (v.ym === ymKey()) pays[v.studentId] = Object.assign({ id: d.id }, v); });
+    } catch (e) { console.error(e); box.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Уншиж чадсангүй."; return; }
+    paint();
+  }
+  function paint() {
+    const box = $("payList"); box.textContent = "";
+    let list = students;
+    if (role === "admin") {
+      const fb = $("payFilterBox"); fb.textContent = "";
+      const sel = el("select"); sel.append(new Option("Бүх багш", ""));
+      Array.from(new Set(students.map(u => u.teacherName || "—"))).sort().forEach(n => sel.append(new Option(n, n)));
+      sel.value = filt; sel.addEventListener("change", () => { filt = sel.value; paint(); }); fb.append(sel);
+      if (filt) list = students.filter(u => (u.teacherName || "—") === filt);
+    }
+    let paid = 0, sum = 0;
+    list.forEach(u => { const p = pays[u.id]; if (p && p.paid) { paid++; sum += Number(p.amount) || 0; } });
+    $("paySum").textContent = list.length ? "Төлсөн: " + paid + " / " + list.length + (role === "admin" || role === "teacher" ? " · Нийт: " + money(sum) : "") : "";
+    if (!list.length) { box.append(el("p", "hint", "Сурагч алга.")); return; }
+    list.forEach(u => {
+      const p = pays[u.id] || {};
+      const it = el("div", "hwi payi" + (p.paid ? " ok" : ""));
+      it.append(el("b", "pn", (p.paid ? "✅ " : "⏳ ") + (u.name || u.email)));
+      if (role === "admin") {
+        const am = document.createElement("input"); am.type = "number"; am.min = "0"; am.placeholder = "Дүн ₮"; am.value = p.amount || "";
+        const b = el("button", p.paid ? "ghost" : "", p.paid ? "↩ Төлөөгүй" : "✓ Төлсөн"); b.type = "button";
+        b.addEventListener("click", async () => {
+          b.disabled = true;
+          const paidNow = !p.paid;
+          try {
+            await setDoc(doc(db, "payments", u.id + "_" + ymKey()), { studentId: u.id, studentName: u.name || u.email || "", parentId: u.parentId || "", teacherId: u.teacherId || "", ym: ymKey(), paid: paidNow, amount: Number(am.value) || 0, paidAt: paidNow ? new Date().toISOString().slice(0, 10) : "", updatedAt: serverTimestamp() });
+            if (paidNow) window.sendNotice(u.parentId, "paid", (u.name || "Сурагч") + "-ийн " + MN[m] + "-ийн төлбөр хүлээн авлаа. Баярлалаа!", u.id, u.name);
+            load();
+          } catch (e) { console.error(e); b.disabled = false; alert("Хадгалж чадсангүй" + (e.code === "permission-denied" ? " (эрх алга)" : "") + "."); }
+        });
+        it.append(am, b);
+      } else {
+        it.append(el("small", null, p.paid ? "Төлсөн" + (p.paidAt ? " · " + p.paidAt : "") + (p.amount ? " · " + money(p.amount) : "") : "Төлөгдөөгүй"));
+      }
+      box.append(it);
+    });
+  }
+  window.initPay = function (user, r) {
+    role = r; uid = user.uid; students = []; pays = {};
+    const show = r === "admin" || r === "teacher" || r === "parent";
+    $("payRow").style.display = show ? "" : "none";
+    if (!show) return;
+    $("payTitle").textContent = r === "parent" ? "💰 Төлбөрийн төлөв" : "💰 Төлбөрийн хяналт";
+    const n = new Date(); y = n.getFullYear(); m = n.getMonth(); load();
+  };
+  window.hidePay = function () { $("payRow").style.display = "none"; $("payList").textContent = ""; role = null; };
+  $("payPrev").addEventListener("click", () => { m--; if (m < 0) { m = 11; y--; } load(); });
+  $("payNext").addEventListener("click", () => { m++; if (m > 11) { m = 0; y++; } load(); });
 })();
 </script>
 <script>
