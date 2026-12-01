@@ -539,6 +539,13 @@
   .tdbtn.on { background: var(--accent) !important; color: #fff !important; }
   .tdbtn.done.on { background: #2e9e4f !important; border-color: #2e9e4f !important; }
   .tdbtn.absent.on { background: #c0392b !important; }
+  #heroEdit { position: absolute; top: 8px; right: 8px; z-index: 3; padding: 6px 12px !important; background: rgba(0,0,0,.65) !important; color: #fff !important; border: 1px solid rgba(255,255,255,.5) !important; box-shadow: none !important; font-size: 13px; }
+  #heroEmpty { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; background: var(--soft); color: var(--ink); }
+  .galbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .gp.picked { outline: 4px solid var(--accent); }
+  .gp .tick { position: absolute; top: 6px; left: 6px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .gp.picked .tick { background: var(--accent); }
+  .gp { position: relative; }
   .schday { font-weight: 700; margin-top: 4px; font-family: var(--serif); }
   .catrow { display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px 10px; -webkit-overflow-scrolling: touch; }
   .catchip { flex: 0 0 auto; display: flex !important; flex-direction: column; align-items: center; gap: 6px; background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; color: var(--ink) !important; width: 74px; }
@@ -1110,6 +1117,23 @@
       <div id="calNote" style="display:none"><label for="calNoteTxt">📝 Миний тэмдэглэл</label><textarea id="calNoteTxt" rows="3" maxlength="1000" placeholder="Энэ өдрийн ажил, тэмдэглэл..."></textarea><div class="row"><button id="calNoteSave" type="button">Хадгалах</button><button id="calNoteDel" class="ghost danger" type="button">🗑 Устгах</button></div><div id="calNoteMsg" class="msg"></div></div>
     </div>
   </div>
+  <div id="heroModal" class="gmodal">
+    <div class="card">
+      <div class="sheet-head"><h2>✏ Нүүрний зураг</h2><button id="heroClose" class="ghost" type="button">✕</button></div>
+      <p class="hint">Нүүр хуудасны дээд талд гүйдэг зургууд (хамгийн ихдээ 10). Цомгийн зурагтай хамааралгүй.</p>
+      <div id="heroGrid" class="galphotos"></div>
+      <button id="heroAdd" type="button">＋ Зураг оруулах</button>
+      <input id="heroFile" type="file" accept="image/*" multiple style="display:none">
+      <div id="heroMsg" class="msg"></div>
+    </div>
+  </div>
+  <div id="photoView" class="gmodal">
+    <div class="card" style="background:#000;padding:8px;align-items:center">
+      <img id="pvImg" alt="" style="max-width:100%;max-height:70vh;border-radius:10px">
+      <div class="row"><button id="pvSave" type="button">⬇ Татаж авах</button><button id="pvClose" class="ghost" type="button">Хаах</button></div>
+      <div id="pvMsg" class="msg"></div>
+    </div>
+  </div>
   <div id="ctFormModal" class="gmodal">
     <form id="ctForm" class="card" autocomplete="off">
       <div class="sheet-head"><h2 id="ctFormTitle">＋ Шинэ тэмцээн</h2></div>
@@ -1217,7 +1241,7 @@
       <div class="hdbrand"><img id="hdLogo" src="logo-full.png" alt="Adagio piano school"><small>Хөгжим таныг сүүдэртэй бүхнээс хамгаална</small></div>
     </div>
 
-    <div id="heroBox" style="display:none"><img id="heroImg" alt=""><button id="heroPrev" class="heroar" type="button" aria-label="Өмнөх">◀</button><button id="heroNext" class="heroar" type="button" aria-label="Дараах">▶</button><div id="heroDots"></div></div>
+    <div id="heroBox" style="display:none"><img id="heroImg" alt=""><div id="heroEmpty" style="display:none">Нүүрний зураг алга. «✏ Зураг засах» дарж нэмнэ үү.</div><button id="heroEdit" type="button" style="display:none">✏ Зураг засах</button><button id="heroPrev" class="heroar" type="button" aria-label="Өмнөх">◀</button><button id="heroNext" class="heroar" type="button" aria-label="Дараах">▶</button><div id="heroDots"></div></div>
     <div id="kidsRow" class="homesec" style="display:none"><h3 id="kidsTitle">Миний хүүхэд</h3><div id="kidsScroll" class="hscroll"></div></div>
     <div id="hiRow" class="homesec" style="display:none">
       <div class="sheet-head"><h3>🏆 Тэмцээн, уралдаан</h3><button id="ctNew" class="ghost" type="button" style="display:none">＋ Нэмэх</button></div>
@@ -1261,9 +1285,15 @@
         <span class="galbtns"><button id="galBack" class="ghost" type="button" style="display:none">←</button>
         <button id="galNew" class="ghost" type="button" style="display:none">＋ Цомог</button>
         <button id="galAdd" type="button" style="display:none">＋ Зураг</button>
+        <button id="galSel" class="ghost" type="button" style="display:none">☑ Сонгох</button>
         <button id="galRename" class="ghost" type="button" style="display:none">✏</button>
         <button id="galDelAlbum" class="ghost danger" type="button" style="display:none">🗑</button></span></div>
       <input id="galFile" type="file" accept="image/*" multiple style="display:none">
+      <div id="galBar" class="galbar" style="display:none">
+        <button id="galAll" class="ghost" type="button">☑ Бүгдийг сонгох</button>
+        <button id="galDelSel" class="ghost danger" type="button">🗑 Сонгосныг устгах (0)</button>
+        <button id="galSelOff" class="ghost" type="button">Болих</button>
+      </div>
       <div id="galGrid" class="galgrid"></div>
       <div id="galMsg" class="msg"></div>
     </div>
@@ -4300,8 +4330,11 @@ $("addForm").addEventListener("submit", async e => {
       });
     } catch (e) { console.error(e); grid.textContent = e.code === "permission-denied" ? "Эрх алга (Rules-д albums, photos нэмж Publish хийнэ үү)." : "Цомог ачаалж чадсангүй."; }
   }
+  let selMode = false, picked = new Set(), curPhotos = [];
+  function updBar() { $("galBar").style.display = selMode ? "" : "none"; $("galDelSel").textContent = "🗑 Сонгосныг устгах (" + picked.size + ")"; $("galAll").textContent = picked.size && picked.size === curPhotos.length ? "☐ Сонголтыг арилгах" : "☑ Бүгдийг сонгох"; }
   async function showAlbum(a) {
     openAlbum = a; msg.textContent = "";
+    $("galSel").style.display = role === "admin" ? "" : "none";
     title.textContent = "📁 " + (a.name || "Цомог");
     $("galBack").style.display = "";
     $("galNew").style.display = "none";
@@ -4314,14 +4347,19 @@ $("addForm").addEventListener("submit", async e => {
       const ps = []; snap.forEach(d => ps.push(Object.assign({ id: d.id }, d.data())));
       ps.sort((x, y) => ((y.createdAt && y.createdAt.toMillis ? y.createdAt.toMillis() : 0) - (x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : 0)));
       grid.textContent = "";
+      curPhotos = ps; updBar();
       if (!ps.length) grid.append(el("p", "hint", "Зураг алга."));
       ps.forEach(p => {
         const f = el("figure", "gp");
         const im = el("img"); im.src = p.data; im.alt = "";
-        im.addEventListener("click", () => { const w = window.open(); if (w) w.document.write('<body style="margin:0;background:#000"><img src="' + p.data + '" style="max-width:100%;display:block;margin:auto">'); });
+        im.addEventListener("click", () => {
+          if (selMode) { if (picked.has(p.id)) picked.delete(p.id); else picked.add(p.id); f.classList.toggle("picked", picked.has(p.id)); updBar(); return; }
+          window.openPhotoView(p.data);
+        });
         f.append(im);
+        if (selMode) { f.append(el("span", "tick", "✓")); if (picked.has(p.id)) f.classList.add("picked"); }
         if (p.caption) f.append(el("figcaption", null, p.caption));
-        if (role === "admin") {
+        if (role === "admin" && !selMode) {
           const rm = el("button", "gdel", "✕"); rm.type = "button";
           rm.addEventListener("click", async () => { if (!confirm("Зургийг устгах уу?")) return; try { await deleteDoc(doc(db, "photos", p.id)); showAlbum(a); } catch (e) { console.error(e); } });
           f.append(rm);
@@ -4330,7 +4368,16 @@ $("addForm").addEventListener("submit", async e => {
       });
     } catch (e) { console.error(e); grid.textContent = "Зураг ачаалж чадсангүй."; }
   }
-  $("galBack").addEventListener("click", () => { $("galDelAlbum").style.display = "none"; $("galRename").style.display = "none"; loadAlbums(); });
+  $("galSel").addEventListener("click", () => { selMode = true; picked = new Set(); showAlbum(openAlbum); });
+  $("galSelOff").addEventListener("click", () => { selMode = false; picked = new Set(); showAlbum(openAlbum); });
+  $("galAll").addEventListener("click", () => { if (picked.size === curPhotos.length) picked = new Set(); else picked = new Set(curPhotos.map(x => x.id)); showAlbum(openAlbum); });
+  $("galDelSel").addEventListener("click", async () => {
+    if (!picked.size || !confirm(picked.size + " зургийг устгах уу?")) return;
+    msg.className = "msg"; msg.textContent = "Устгаж байна...";
+    try { await Promise.all(Array.from(picked).map(id => deleteDoc(doc(db, "photos", id)))); } catch (e) { console.error(e); msg.className = "msg err"; msg.textContent = "Зарим зургийг устгаж чадсангүй."; }
+    selMode = false; picked = new Set(); showAlbum(openAlbum);
+  });
+  $("galBack").addEventListener("click", () => { selMode = false; picked = new Set(); $("galBar").style.display = "none"; $("galSel").style.display = "none"; $("galDelAlbum").style.display = "none"; $("galRename").style.display = "none"; loadAlbums(); });
   $("galRename").addEventListener("click", async () => {
     if (!openAlbum) return;
     const n = (prompt("Цомгийн шинэ нэр:", openAlbum.name || "") || "").trim();
@@ -4573,6 +4620,32 @@ $("addForm").addEventListener("submit", async e => {
     clearInterval(heroTimer);
     $("heroBox").style.display = "none";
   };
+  let heroRole = null, heroList = [];
+  window.getHeroList = () => heroList;
+  window.loadHero = async function () {
+    const isAdm = heroRole === "admin";
+    $("heroEdit").style.display = isAdm ? "" : "none";
+    try {
+      const snap = await getDocs(query(collection(db, "hero"), limit(12)));
+      const ps = []; snap.forEach(d => { const v = d.data(); if (v.data) ps.push(Object.assign({ id: d.id }, v)); });
+      ps.sort((a, b) => (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0));
+      heroList = ps;
+      const dots = $("heroDots"); dots.textContent = "";
+      if (!ps.length) { $("heroImg").removeAttribute("src"); $("heroImg").style.display = "none"; $("heroPrev").style.display = $("heroNext").style.display = "none"; $("heroBox").style.display = isAdm ? "" : "none"; $("heroEmpty").style.display = isAdm ? "" : "none"; return; }
+      $("heroImg").style.display = ""; $("heroEmpty").style.display = "none";
+      ps.forEach(() => dots.append(document.createElement("i")));
+      let k = 0;
+      const show = n => { k = (n + ps.length) % ps.length; $("heroImg").src = ps[k].data; Array.from(dots.children).forEach((d, i) => d.classList.toggle("on", i === k)); };
+      Array.from(dots.children).forEach((d, i) => d.addEventListener("click", () => show(i)));
+      $("heroPrev").onclick = () => show(k - 1);
+      $("heroNext").onclick = () => show(k + 1);
+      $("heroPrev").style.display = $("heroNext").style.display = ps.length > 1 ? "" : "none";
+      let sx = null; const hb = $("heroBox");
+      hb.ontouchstart = e => { sx = e.touches[0].clientX; };
+      hb.ontouchend = e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) show(k + (dx < 0 ? 1 : -1)); };
+      show(0); $("heroBox").style.display = "";
+    } catch (e) { console.error(e); }
+  };
   window.initHome = async function (user, role) {
     clearInterval(heroTimer);
     if (!role) return;
@@ -4583,25 +4656,7 @@ $("addForm").addEventListener("submit", async e => {
       if (th) d.av = th;
       await setDoc(doc(db, "directory", user.uid), d);
     } catch (e) { console.error(e); }
-    try {
-      const snap = await getDocs(query(collection(db, "photos"), limit(10)));
-      const ps = []; snap.forEach(d => { const v = d.data(); if (v.data) ps.push(v); });
-      if (ps.length) {
-        ps.sort((a, b) => (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0));
-        const dots = $("heroDots"); dots.textContent = "";
-        ps.forEach(() => dots.append(document.createElement("i")));
-        let k = 0;
-        const show = n => { k = (n + ps.length) % ps.length; $("heroImg").src = ps[k].data; Array.from(dots.children).forEach((d, i) => d.classList.toggle("on", i === k)); };
-        Array.from(dots.children).forEach((d, i) => d.addEventListener("click", () => show(i)));
-        $("heroPrev").onclick = () => show(k - 1);
-        $("heroNext").onclick = () => show(k + 1);
-        $("heroPrev").style.display = $("heroNext").style.display = ps.length > 1 ? "" : "none";
-        let sx = null; const hb = $("heroBox");
-        hb.ontouchstart = e => { sx = e.touches[0].clientX; };
-        hb.ontouchend = e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) show(k + (dx < 0 ? 1 : -1)); };
-        show(0); $("heroBox").style.display = "";
-      }
-    } catch (e) { console.error(e); }
+    heroRole = role; await window.loadHero();
   };
 })();
 
@@ -5378,6 +5433,59 @@ $("addForm").addEventListener("submit", async e => {
       it.append(bar); box.append(it);
     });
   };
+})();
+
+// ===== Зураг үзэх/татах + Нүүрний зураг засах =====
+(function () {
+  let cur = "";
+  window.openPhotoView = function (src) { cur = src; $("pvImg").src = src; $("pvMsg").textContent = ""; $("photoView").classList.add("open"); };
+  $("pvClose").addEventListener("click", () => $("photoView").classList.remove("open"));
+  $("photoView").addEventListener("click", e => { if (e.target === $("photoView")) $("photoView").classList.remove("open"); });
+  $("pvSave").addEventListener("click", async () => {
+    const msg = $("pvMsg"); msg.className = "msg";
+    try {
+      const blob = await (await fetch(cur)).blob();
+      const file = new File([blob], "adagio-" + Date.now() + ".jpg", { type: blob.type || "image/jpeg" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove();
+      msg.className = "msg ok"; msg.textContent = "Татагдлаа.";
+    } catch (e) { if (e && e.name === "AbortError") return; msg.className = "msg err"; msg.textContent = "Татаж чадсангүй. Зургийг удаан дараад «Save Image» сонгоно уу."; }
+  });
+  // Нүүрний зураг
+  const grid = $("heroGrid"), msg = $("heroMsg");
+  async function paintGrid() {
+    grid.textContent = "";
+    const ps = window.getHeroList();
+    if (!ps.length) grid.append(el("p", "hint", "Зураг алга."));
+    ps.forEach(p => {
+      const f = el("figure", "gp"); const im = el("img"); im.src = p.data; im.alt = ""; f.append(im);
+      const rm = el("button", "gdel", "✕"); rm.type = "button";
+      rm.addEventListener("click", async () => { if (!confirm("Энэ зургийг устгах уу?")) return; try { await deleteDoc(doc(db, "hero", p.id)); await window.loadHero(); paintGrid(); } catch (e) { console.error(e); msg.className = "msg err"; msg.textContent = "Устгаж чадсангүй (Rules шалгана уу)."; } });
+      f.append(rm); grid.append(f);
+    });
+  }
+  $("heroEdit").addEventListener("click", () => { msg.textContent = ""; $("heroModal").classList.add("open"); paintGrid(); });
+  $("heroClose").addEventListener("click", () => $("heroModal").classList.remove("open"));
+  $("heroAdd").addEventListener("click", () => $("heroFile").click());
+  $("heroFile").addEventListener("change", async e => {
+    const files = Array.from(e.target.files || []); e.target.value = "";
+    if (!files.length) return;
+    let have = window.getHeroList().length, ok = 0;
+    msg.className = "msg ok";
+    for (const f of files) {
+      if (have >= 10) { msg.className = "msg err"; msg.textContent = "Хамгийн ихдээ 10 зураг."; break; }
+      msg.textContent = "Илгээж байна " + (ok + 1) + "/" + files.length + "...";
+      try {
+        let d = await photoToDataUrl(f, 1100);
+        if (d.length > 650000) d = await photoToDataUrl(f, 800);
+        if (d.length > 740000) continue;
+        await addDoc(collection(db, "hero"), { data: d, createdBy: auth.currentUser.uid, createdAt: serverTimestamp() });
+        ok++; have++;
+      } catch (err) { console.error(err); msg.className = "msg err"; msg.textContent = err.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Зарим зураг орсонгүй."; }
+    }
+    if (msg.className.indexOf("err") < 0) msg.textContent = ok + " зураг нэмэгдлээ.";
+    await window.loadHero(); paintGrid();
+  });
 })();
 </script>
 <script>
