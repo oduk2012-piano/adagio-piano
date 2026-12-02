@@ -5732,6 +5732,7 @@ $("addForm").addEventListener("submit", async e => {
     $("docBasis").style.display = $("docBasisL").style.display = ty === "salary" ? "" : "none";
     $("docPurposeL").textContent = sch ? "" : "Хэнд хаягласан (жишээ: Японы элчин сайдын яаманд)";
     $("docPurpose").placeholder = "Хаяглах газар (заавал биш)";
+    ["docSign", "docHand", "docDate", "docNo"].forEach(id => { const d = sch ? "none" : ""; $(id).style.display = d; const l = $("docModal").querySelector('label[for="' + id + '"]'); if (l) l.style.display = d; });
     if (role === "teacher") $("docTeacher").disabled = true;
   }
   const ONES = ["", "нэг", "хоёр", "гурав", "дөрөв", "тав", "зургаа", "долоо", "найм", "ес"];
@@ -5802,7 +5803,7 @@ $("addForm").addEventListener("submit", async e => {
       Array.from(new Set(rows.map(r => r.time))).sort().forEach(tm => { tb += '<tr><td class="tm">' + tm + "–" + endOf(tm) + "</td>"; for (let d = 0; d < 7; d++) tb += "<td>" + esc(rows.filter(r => r.time === tm && r.day === d).map(r => r.studentName || "—").join(", ")) + "</td>"; tb += "</tr>"; });
       tb += "</table>";
       const cnt = rows.length;
-      body = '<h1>ХИЧЭЭЛИЙН ХУВААРЬ</h1><p class="c">Багш: <b>' + esc(nm) + "</b></p>" + tb + '<p class="c">Долоо хоногийн нийт хичээл: <b>' + cnt + '</b> · Нийт сурагч: <b>' + new Set(rows.map(r => r.studentId)).size + '</b></p><p class="r">' + esc(dateTxt) + "</p>" + sigBlock({ t: "Багш", n: nm, h: 2 }, signKey);
+      body = '<h1>ХИЧЭЭЛИЙН ХУВААРЬ</h1><p class="c">Багш: <b>' + esc(nm) + "</b></p>" + tb + '<p class="c">Долоо хоногийн нийт хичээл: <b>' + cnt + '</b></p>';
     } else {
       // Албан бичгийн хэлбэр (жишээ бичгийн дагуу)
       const dateShort = (/(\d{4})-(\d{1,2})-(\d{1,2})/.exec($("docDate").value) || []).slice(1).map((x, i) => i ? pad(x) : x).join(". ");
