@@ -1154,6 +1154,10 @@
       <label for="docTeacher">Багш</label><select id="docTeacher"></select>
       <label for="docSign">Гарын үсэг зурах</label>
       <select id="docSign"><option value="0">Захирал — Д.Дашзэвэг</option><option value="1">Менежер — О.Одбаяр</option><option value="both">Захирал болон Менежер</option></select>
+      <label for="docBasis" id="docBasisL">Цалингийн дүн</label>
+      <select id="docBasis"><option value="12">Сүүлийн 12 сарын дундаж</option><option value="6">Сүүлийн 6 сарын дундаж</option><option value="cur">Одоогийн сарын цалин</option></select>
+      <label for="docHand" id="docHandL">Гарын үсгийн зураг</label>
+      <select id="docHand"><option value="1">Гарын үсэг зурсан байх</option><option value="0">Хоосон (өөрөө үзэгдэж зурна)</option></select>
       <label for="docDate">Огноо</label><input id="docDate" type="date">
       <label for="docNo">Дугаар (заавал биш)</label><input id="docNo" type="text" maxlength="20">
       <label for="docPurpose" id="docPurposeL">Хаана өгөх (заавал биш)</label><input id="docPurpose" type="text" maxlength="120" placeholder="Жишээ: банкинд, элчин сайдын яаманд">
@@ -5673,11 +5677,15 @@ $("addForm").addEventListener("submit", async e => {
         const sd = mk("Ажилд орсон огноо", "date", st.startDate);
         const sal = mk("Сарын цалин (₮)", "number", st.salary, "0");
         const msg = el("small", null, "");
+        const det = document.createElement("details"); const sm = document.createElement("summary"); sm.textContent = "📅 Сар бүрийн цалин (6/12 сарын дундаж бодоход)"; det.append(sm);
+        const payIn = {}; const nowD = new Date();
+        for (let i = 1; i <= 12; i++) { const dd = new Date(nowD.getFullYear(), nowD.getMonth() - i, 1); const k = dd.getFullYear() + "-" + pad(dd.getMonth() + 1); const w = el("div"); w.append(el("small", null, dd.getFullYear() + " оны " + (dd.getMonth() + 1) + "-р сар")); const inp = document.createElement("input"); inp.type = "number"; inp.min = 0; inp.placeholder = "₮"; inp.value = (st.pay && st.pay[k]) || ""; w.append(inp); det.append(w); payIn[k] = inp; }
+        it.append(det);
         const bar = el("div", "hwbar");
         const sv = el("button", null, "Хадгалах"); sv.type = "button";
         sv.addEventListener("click", async () => {
           sv.disabled = true; msg.textContent = "";
-          try { const d = { fullName: fn.value.trim(), position: pos.value.trim() || "Багш", startDate: sd.value || "", salary: Number(sal.value) || 0, updatedAt: serverTimestamp() }; await setDoc(doc(db, "staff", t.id), d); staff[t.id] = d; msg.textContent = "Хадгалагдлаа"; }
+          try { const d = { fullName: fn.value.trim(), position: pos.value.trim() || "Багш", startDate: sd.value || "", salary: Number(sal.value) || 0, pay: Object.fromEntries(Object.entries(payIn).filter(x => Number(x[1].value) > 0).map(x => [x[0], Number(x[1].value)])), updatedAt: serverTimestamp() }; await setDoc(doc(db, "staff", t.id), d); staff[t.id] = d; msg.textContent = "Хадгалагдлаа"; }
           catch (e) { console.error(e); msg.textContent = e.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Хадгалж чадсангүй."; }
           sv.disabled = false;
         });
@@ -5709,15 +5717,66 @@ $("addForm").addEventListener("submit", async e => {
     $("docNo").value = ""; $("docPurpose").value = ""; $("docMsg").textContent = "";
     sync(); $("docModal").classList.add("open");
   };
-  function sync() { const sch = $("docType").value === "schedule"; $("docPurpose").style.display = $("docPurposeL").style.display = sch ? "none" : ""; if (role === "teacher") $("docTeacher").disabled = true; }
+  function sync() {
+    const ty = $("docType").value, sch = ty === "schedule";
+    $("docPurpose").style.display = $("docPurposeL").style.display = sch ? "none" : "";
+    $("docBasis").style.display = $("docBasisL").style.display = ty === "salary" ? "" : "none";
+    $("docPurposeL").textContent = sch ? "" : "Хэнд хаягласан (жишээ: Японы элчин сайдын яаманд)";
+    $("docPurpose").placeholder = "Хаяглах газар (заавал биш)";
+    if (role === "teacher") $("docTeacher").disabled = true;
+  }
+  const ONES = ["", "нэг", "хоёр", "гурав", "дөрөв", "тав", "зургаа", "долоо", "найм", "ес"];
+  const ONEM = ["", "нэг", "хоёр", "гурван", "дөрвөн", "таван", "зургаан", "долоон", "найман", "есөн"];
+  const TENF = ["", "арав", "хорь", "гуч", "дөч", "тавь", "жар", "дал", "ная", "ер"];
+  const TENM = ["", "арван", "хорин", "гучин", "дөчин", "тавин", "жаран", "далан", "наян", "ерэн"];
+  function chunkW(n, fin) {
+    const h = Math.floor(n / 100), t = Math.floor(n % 100 / 10), o = n % 10, p = [];
+    if (h) p.push(ONEM[h] + " зуун");
+    if (t) p.push(fin && !o ? TENF[t] : TENM[t]);
+    if (o) p.push(fin ? ONES[o] : ONEM[o]);
+    return p.join(" ");
+  }
+  function numWords(n) {
+    n = Math.round(Number(n) || 0); if (!n) return "тэг";
+    const sa = Math.floor(n / 1e6), mi = Math.floor(n % 1e6 / 1e3), re = n % 1e3, p = [];
+    if (sa) p.push(chunkW(sa, false) + " сая");
+    if (mi) p.push(chunkW(mi, false) + " мянга");
+    if (re) p.push(chunkW(re, true));
+    return p.join(" ");
+  }
+  function durTxt(startIso, endIso) {
+    const a = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(startIso || ""), b = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(endIso || "");
+    if (!a || !b) return "";
+    let m = (Number(b[1]) - Number(a[1])) * 12 + (Number(b[2]) - Number(a[2])); if (Number(b[3]) < Number(a[3])) m--;
+    if (m < 1) return "1 сараас бага хугацаанд";
+    const y = Math.floor(m / 12), mm = m % 12;
+    return (y ? y + " жил " : "") + (mm ? mm + " сар" : "").trim();
+  }
+  function avgSalary(st, basis, endIso) {
+    const pay = st.pay || {};
+    if (basis === "cur") return { v: Number(st.salary) || 0, n: 1 };
+    const n = Number(basis), d = /(\d{4})-(\d{1,2})/.exec(endIso || ""); let y = d ? Number(d[1]) : new Date().getFullYear(), m = d ? Number(d[2]) : new Date().getMonth() + 1;
+    const vals = [];
+    for (let i = 0; i < n; i++) { m--; if (m < 1) { m = 12; y--; } const v = Number(pay[y + "-" + pad(m)]); if (v > 0) vals.push(v); }
+    if (!vals.length) return { v: Number(st.salary) || 0, n: 0 };
+    return { v: Math.round(vals.reduce((a, b) => a + b, 0) / vals.length), n: vals.length };
+  }
+  // Гарын үсгийн зураг (SVG, гараар зурсан мэт)
+  const HAND = [
+    "M4 52 C20 10 34 6 40 22 C46 40 30 58 44 46 C62 28 78 8 92 18 C104 28 80 56 96 44 C112 32 124 20 142 30 C128 38 118 44 150 34 L214 20",
+    "M6 44 C16 14 30 10 34 26 C38 46 28 56 50 40 C70 22 84 12 96 26 C102 36 92 50 112 38 C130 26 150 18 170 28 C190 38 150 50 206 30 M60 58 C100 50 150 54 200 46",
+    "M8 50 C14 24 26 8 38 14 C52 24 24 52 60 34 C82 22 90 14 104 24 C116 34 96 52 126 36 C146 26 160 22 180 34 C196 44 170 52 212 26"
+  ];
+  const hand = i => '<svg class="hand" viewBox="0 0 220 70" xmlns="http://www.w3.org/2000/svg"><path d="' + HAND[i % HAND.length] + '" fill="none" stroke="#14206b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   $("docType").addEventListener("change", sync);
   $("docCancel").addEventListener("click", () => $("docModal").classList.remove("open"));
   const logoUrl = () => new URL("logo-full.png", document.baseURI).href;
   function contactTxt() { try { const c = JSON.parse(localStorage.getItem("adagioContact") || "null"); return (c && c.phone) || "77742040"; } catch (_) { return "77742040"; } }
   function sigBlock(left, signKey) {
     const sg = signKey === "both" ? SIGN : [SIGN[Number(signKey)]];
-    const cell = (t, n) => '<div class="sg"><div class="sl">' + esc(t) + '</div><div class="ln"></div><div class="sn">' + esc(n) + '</div></div>';
-    return '<div class="sigs">' + (left ? cell(left.t, left.n) : "") + sg.map(x => cell(x.t, x.n)).join("") + '</div>';
+    const wantHand = $("docHand").value === "1";
+    const cell = (t, n, hi) => '<div class="sg"><div class="sl">' + esc(t) + '</div><div class="ln">' + (hi != null && wantHand ? hand(hi) : "") + '</div><div class="sn">' + esc(n) + '</div></div>';
+    return '<div class="sigs">' + (left ? cell(left.t, left.n, left.h) : "") + sg.map((x, i) => cell(x.t, x.n, SIGN.indexOf(x))).join("") + '</div>';
   }
   $("docForm").addEventListener("submit", async e => {
     e.preventDefault();
@@ -5733,15 +5792,28 @@ $("addForm").addEventListener("submit", async e => {
       let tb = "<table><tr><th>Цаг</th>" + DAYN.map(d => "<th>" + d + "</th>").join("") + "</tr>";
       Array.from(new Set(rows.map(r => r.time))).sort().forEach(tm => { tb += '<tr><td class="tm">' + tm + "–" + endOf(tm) + "</td>"; for (let d = 0; d < 7; d++) tb += "<td>" + esc(rows.filter(r => r.time === tm && r.day === d).map(r => r.studentName || "—").join(", ")) + "</td>"; tb += "</tr>"; });
       tb += "</table>";
-      body = '<h1>ХИЧЭЭЛИЙН ХУВААРЬ</h1><p class="c">Багш: <b>' + esc(full) + "</b></p>" + tb + '<p class="r">' + esc(dateTxt) + "</p>" + sigBlock({ t: "Багш", n: full }, signKey);
-    } else if (type === "work") {
-      body = '<h1>АЖЛЫН ГАЗРЫН ТОДОРХОЙЛОЛТ</h1><p class="c">' + (no ? "№ " + esc(no) : "№ ........") + '</p><p class="r">' + esc(dateTxt) + "</p>" +
-        "<p>" + esc(full) + " нь манай Adagio Piano School-д " + (st.startDate ? esc(dmn(st.startDate)) + "-ээс хойш " : "") + "<b>" + esc(pos) + "</b> албан тушаалд тасралтгүй ажиллаж байгааг гэрчлэн энэхүү тодорхойлолтыг олгов." + (purpose ? " Тодорхойлолтыг " + esc(purpose) + " хүргүүлэхээр олгов." : "") + "</p>" + sigBlock(null, signKey);
+      const cnt = rows.length;
+      body = '<h1>ХИЧЭЭЛИЙН ХУВААРЬ</h1><p class="c">Багш: <b>' + esc(full) + "</b></p>" + tb + '<p class="c">Долоо хоногийн нийт хичээл: <b>' + cnt + '</b> · Нийт сурагч: <b>' + new Set(rows.map(r => r.studentId)).size + '</b></p><p class="r">' + esc(dateTxt) + "</p>" + sigBlock({ t: "Багш", n: full, h: 2 }, signKey);
     } else {
-      body = '<h1>ЦАЛИНГИЙН ТОДОРХОЙЛОЛТ</h1><p class="c">' + (no ? "№ " + esc(no) : "№ ........") + '</p><p class="r">' + esc(dateTxt) + "</p>" +
-        "<p>" + esc(full) + " нь манай Adagio Piano School-д " + (st.startDate ? esc(dmn(st.startDate)) + "-ээс хойш " : "") + "<b>" + esc(pos) + "</b> албан тушаалд ажиллаж байгаа бөгөөд сарын <b>" + (st.salary ? esc(money(st.salary)) : "........") + "</b> цалин авдаг болохыг гэрчлэн энэхүү тодорхойлолтыг олгов." + (purpose ? " Тодорхойлолтыг " + esc(purpose) + " хүргүүлэхээр олгов." : "") + "</p>" + sigBlock(null, signKey);
+      // Албан бичгийн хэлбэр (жишээ бичгийн дагуу)
+      const dateShort = (/(\d{4})-(\d{1,2})-(\d{1,2})/.exec($("docDate").value) || []).slice(1).map((x, i) => i ? pad(x) : x).join(". ");
+      const sg = signKey === "both" ? SIGN : [SIGN[Number(signKey)]];
+      const wantHand = $("docHand").value === "1";
+      const dur = durTxt(st.startDate, $("docDate").value);
+      let txt = "";
+      if (type === "salary") {
+        const a = avgSalary(st, $("docBasis").value, $("docDate").value);
+        const v = a.v;
+        txt = "<p>" + esc(full) + " нь тус сургуульд <b>" + esc(pos) + "</b> албан тушаалтай, сарын " + ($("docBasis").value === "cur" ? "" : "дундаж ") + "цалин хөлс <b>" + (v ? esc(money(v)) : "........") + "</b>" + (v ? " / " + esc(numWords(v)) + " төгрөг/" : "") + " болохыг тодорхойлов.</p>" +
+          (dur ? "<p>" + esc(full) + " нь тус сургуульд " + esc(dur) + " ажиллаж байгаа болно.</p>" : "");
+      } else {
+        txt = "<p>" + esc(full) + " нь тус сургуульд " + (st.startDate ? esc(dmn(st.startDate)) + "-ээс хойш " : "") + "<b>" + esc(pos) + "</b> албан тушаалд тасралтгүй ажиллаж байгаа" + (dur ? " (" + esc(dur) + ")" : "") + " болохыг тодорхойлов.</p>";
+      }
+      const sig = sg.map(x => '<div class="lsig"><div class="lt">' + esc(x.t.toUpperCase()) + '</div><div class="lhand">' + (wantHand ? hand(SIGN.indexOf(x)) : "") + '</div><div class="ln2">' + esc(x.n) + '</div></div>').join("");
+      body = '<div class="lrow"><span>' + esc(dateShort) + '</span><span>№ ' + (no ? esc(no) : "........") + '</span></div><div class="lrow2">танай ............ -ны № ............ -т</div>' +
+        (purpose ? '<div class="addr">' + esc(purpose.toUpperCase()) + "</div>" : "") + '<div class="ltxt">' + txt + '</div><div class="lsigs">' + sig + "</div>";
     }
-    const css = "@page{size:A4 " + (land ? "landscape" : "portrait") + ";margin:16mm}body{font-family:'Times New Roman',serif;color:#000;margin:0;font-size:" + (land ? "13px" : "16px") + "}.lh{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:22px}.lh img{height:64px;filter:brightness(0)}.lh .co{text-align:right;font-size:13px;line-height:1.4}h1{text-align:center;font-size:20px;margin:6px 0 14px}.c{text-align:center}.r{text-align:right}p{line-height:1.7;text-align:justify}table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}th,td{border:1px solid #000;padding:7px 5px;text-align:center;vertical-align:top}th{background:#e8e8e8}td.tm{font-weight:700;white-space:nowrap}.sigs{display:flex;justify-content:space-around;gap:30px;margin-top:" + (land ? "28px" : "70px") + "}.sg{text-align:center;min-width:180px}.sl{font-weight:700;margin-bottom:34px}.ln{border-bottom:1px solid #000;height:1px;margin:0 8px}.sn{margin-top:6px}";
+    const css = "@page{size:A4 " + (land ? "landscape" : "portrait") + ";margin:16mm}body{font-family:'Times New Roman',serif;color:#000;margin:0;font-size:" + (land ? "13px" : "16px") + "}.lh{display:flex;flex-direction:column;align-items:center;text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:22px}.lh img{height:78px;filter:brightness(0)}.lh .co{font-size:13px;line-height:1.4;margin-top:4px}.hand{width:150px;height:50px;position:absolute;left:50%;top:-38px;transform:translateX(-50%)}.ln{position:relative}.lrow{display:flex;justify-content:space-between;border-bottom:1px solid #000;margin:6px 0 4px;font-size:15px;padding:0 30px 2px}.lrow2{font-size:14px;margin:8px 0 26px}.addr{text-align:right;font-weight:700;margin:0 0 26px 40%;line-height:1.4}.ltxt p{text-indent:40px}.lsigs{margin-top:70px}.lsig{display:flex;justify-content:space-between;align-items:flex-end;margin-top:20px;position:relative;font-weight:700}.lhand{position:absolute;left:50%;top:-28px;transform:translateX(-50%);width:170px;height:56px}.lhand .hand{position:static;transform:none;width:170px;height:56px}h1{text-align:center;font-size:20px;margin:6px 0 14px}.c{text-align:center}.r{text-align:right}p{line-height:1.7;text-align:justify}table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}th,td{border:1px solid #000;padding:7px 5px;text-align:center;vertical-align:top}th{background:#e8e8e8}td.tm{font-weight:700;white-space:nowrap}.sigs{display:flex;justify-content:space-around;gap:30px;margin-top:" + (land ? "28px" : "70px") + "}.sg{text-align:center;min-width:180px}.sl{font-weight:700;margin-bottom:34px}.ln{border-bottom:1px solid #000;height:1px;margin:0 8px}.sn{margin-top:6px}";
     const html = '<!doctype html><html><head><meta charset="utf-8"><title>Баримт</title><style>' + css + '</style></head><body><div class="lh"><img src="' + esc(logoUrl()) + '" alt="Adagio"><div class="co"><b>Adagio Piano School</b><br>Утас: ' + esc(contactTxt()) + "</div></div>" + body + "</body></html>";
     const w = window.open("", "_blank");
     if (!w) { $("docMsg").className = "msg err"; $("docMsg").textContent = "Popup хаагдсан байна. Safari-д зөвшөөрнө үү."; return; }
