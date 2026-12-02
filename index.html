@@ -1156,6 +1156,8 @@
       <select id="docSign"><option value="0">Захирал — У.Эрдэнэчимэг</option><option value="1">Менежер — О.Одбаяр</option><option value="both">Захирал болон Менежер</option></select>
       <label for="docBasis" id="docBasisL">Цалингийн дүн</label>
       <select id="docBasis"><option value="12">Сүүлийн 12 сарын дундаж</option><option value="6">Сүүлийн 6 сарын дундаж</option><option value="cur">Одоогийн сарын цалин</option></select>
+      <label for="docAmt" id="docAmtL">Цалингийн дүн ₮ (хоосон бол багшийн мэдээллээс авна)</label>
+      <input id="docAmt" type="number" min="0" placeholder="Жишээ: 1500000">
       <label for="docHand" id="docHandL">Гарын үсгийн зураг</label>
       <select id="docHand"><option value="1">Гарын үсэг зурсан байх</option><option value="0">Хоосон (өөрөө үзэгдэж зурна)</option></select>
       <label for="docDate">Огноо</label><input id="docDate" type="date">
@@ -3684,15 +3686,37 @@ async function loadUsers() {
 
       if (u.role === "pending") {
         row.append(el("small", null, "Хүсэлт: " + (ROLE_LABEL[u.requested] || "—")));
-        const ok = el("button", null, "✓ Зөвшөөрөх (" + (ROLE_LABEL[u.requested] || "—") + ")");
+        const rs = el("select"); rs.append(new Option("Сурагч", "student"), new Option("Эцэг эх", "parent"), new Option("Багш", "teacher"));
+        rs.value = (u.requested === "parent" || u.requested === "student") ? u.requested : "student";
+        row.append(rs);
+        const ok = el("button", null, "✓ Зөвшөөрөх");
         ok.type = "button";
         ok.addEventListener("click", async () => {
-          if (u.requested !== "parent" && u.requested !== "student") return;
           ok.disabled = true;
-          try { await updateDoc(doc(db, "users", u.id), { role: u.requested }); loadUsers(); }
+          try { await updateDoc(doc(db, "users", u.id), { role: rs.value }); loadUsers(); }
           catch (err) { ok.disabled = false; alert("Зөвшөөрч чадсангүй."); console.error(err); }
         });
         row.append(ok);
+      }
+
+      // Админ: нэр, төрлийг (сурагч/эцэг эх/багш) засах
+      if (u.role !== "pending" && u.role !== "admin" && u.id !== (auth.currentUser && auth.currentUser.uid)) {
+        const ed = el("div", "assign");
+        const nW = el("div"); nW.append(el("label", null, "Нэр"));
+        const nIn = document.createElement("input"); nIn.type = "text"; nIn.maxLength = 60; nIn.value = u.name || ""; nW.append(nIn);
+        const rW = el("div"); rW.append(el("label", null, "Төрөл"));
+        const rSel = el("select"); rSel.append(new Option("Сурагч", "student"), new Option("Эцэг эх", "parent"), new Option("Багш", "teacher")); rSel.value = u.role; rW.append(rSel);
+        const est = el("div", "st");
+        const svb = el("button", "ghost", "💾 Нэр, төрлийг хадгалах"); svb.type = "button";
+        svb.addEventListener("click", async () => {
+          const nm = nIn.value.trim(); if (!nm) { est.className = "st err"; est.textContent = "Нэр хоосон байна."; return; }
+          if (rSel.value !== u.role && !confirm((u.name || u.email) + " -ийн төрлийг «" + (ROLE_LABEL[rSel.value] || rSel.value) + "» болгох уу?")) return;
+          svb.disabled = true; est.className = "st"; est.textContent = "Хадгалж байна...";
+          try { await updateDoc(doc(db, "users", u.id), { name: nm, role: rSel.value }); est.textContent = "Хадгалагдлаа"; if (rSel.value !== u.role) loadUsers(); else u.name = nm; }
+          catch (err) { est.className = "st err"; est.textContent = "Хадгалж чадсангүй."; console.error(err); }
+          svb.disabled = false;
+        });
+        ed.append(nW, rW, est); row.append(ed, svb);
       }
 
       if (u.role === "parent") {
@@ -5723,13 +5747,13 @@ $("addForm").addEventListener("submit", async e => {
     else { dt.append(new Option("Ажлын газрын тодорхойлолт", "work"), new Option("Цалингийн тодорхойлолт", "salary")); $("docModal").querySelector("h2").textContent = "📄 Албан тодорхойлолт"; }
     dt.value = type || "schedule";
     const n = new Date(); $("docDate").value = n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate());
-    $("docNo").value = ""; $("docPurpose").value = ""; $("docMsg").textContent = "";
+    $("docNo").value = ""; $("docAmt").value = ""; $("docPurpose").value = ""; $("docMsg").textContent = "";
     sync(); $("docModal").classList.add("open");
   };
   function sync() {
     const ty = $("docType").value, sch = ty === "schedule";
     $("docPurpose").style.display = $("docPurposeL").style.display = sch ? "none" : "";
-    $("docBasis").style.display = $("docBasisL").style.display = ty === "salary" ? "" : "none";
+    $("docBasis").style.display = $("docBasisL").style.display = $("docAmt").style.display = $("docAmtL").style.display = ty === "salary" ? "" : "none";
     $("docPurposeL").textContent = sch ? "" : "Хэнд хаягласан (жишээ: Японы элчин сайдын яаманд)";
     $("docPurpose").placeholder = "Хаяглах газар (заавал биш)";
     ["docSign", "docHand", "docDate", "docNo"].forEach(id => { const d = sch ? "none" : ""; $(id).style.display = d; const l = $("docModal").querySelector('label[for="' + id + '"]'); if (l) l.style.display = d; });
@@ -5791,7 +5815,7 @@ $("addForm").addEventListener("submit", async e => {
   $("docForm").addEventListener("submit", async e => {
     e.preventDefault();
     const type = $("docType").value, t = teachers.find(x => x.id === $("docTeacher").value); if (!t) return;
-    const st = (await loadStaff(t.id)) || {}, nm = st.fullName || guess(t), full = st.ovog ? st.ovog + " овогтой " + nm : nm, pos = st.position || "Төгөлдөр хуурын багш";
+    const st = (await loadStaff(t.id)) || {}, nm = st.fullName || guess(t), full = st.ovog ? st.ovog + " овогтой " + nm : nm, pos = (!st.position || st.position.trim() === "Багш") ? "Төгөлдөр хуурын багш" : st.position;
     const dateTxt = dmn($("docDate").value), no = $("docNo").value.trim(), purpose = $("docPurpose").value.trim(), signKey = $("docSign").value;
     let body = "", land = false;
     if (type === "schedule") {
@@ -5813,7 +5837,8 @@ $("addForm").addEventListener("submit", async e => {
       let txt = "";
       if (type === "salary") {
         const a = avgSalary(st, $("docBasis").value, $("docDate").value);
-        const v = a.v;
+        const v = Number($("docAmt").value) > 0 ? Number($("docAmt").value) : a.v;
+        if (!v) { $("docMsg").className = "msg err"; $("docMsg").textContent = "Цалингийн дүн алга. Дээрх «Цалингийн дүн» талбарт бичнэ үү."; return; }
         txt = "<p>" + esc(full) + " нь тус сургуульд <b>" + esc(pos) + "</b> албан тушаалтай, сарын " + ($("docBasis").value === "cur" ? "" : "дундаж ") + "цалин хөлс <b>" + (v ? esc(money(v)) : "........") + "</b>" + (v ? " / " + esc(numWords(v)) + " төгрөг/" : "") + " болохыг тодорхойлов.</p>" +
           "<p>" + esc(full) + " нь тус сургуульд " + (dur ? esc(dur) : "........ жил ........ сар") + " ажиллаж байгаа болно.</p>";
       } else {
