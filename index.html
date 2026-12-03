@@ -1065,7 +1065,7 @@
       <form id="lkForm" style="display:none" autocomplete="off">
         <input id="lkTitle" type="text" maxlength="80" placeholder="Зохиолын нэр" required>
         <input id="lkUrl" type="url" maxlength="300" placeholder="https://youtube.com/..." required>
-        <input id="lkNote" type="text" maxlength="200" placeholder="Тэмдэглэл (хэнд, хэдэн хичээл...)">
+        <input id="lkNote" type="text" maxlength="3000" placeholder="Тэмдэглэл (хэнд, хэдэн хичээл...)">
         <div id="lkMsg" class="msg"></div>
         <div class="row"><button type="submit">Хадгалах</button><button id="lkCancel" class="ghost" type="button">Болих</button></div>
       </form>
@@ -1098,7 +1098,7 @@
       <input id="achName" type="text" maxlength="60" placeholder="Хүүхдийн нэр" required>
       <input id="achBorn" type="number" min="1990" max="2030" placeholder="Төрсөн он (жишээ: 2002)">
       <input id="achStart" type="number" min="2000" max="2035" placeholder="Суралцаж эхэлсэн он (жишээ: 2024)">
-      <textarea id="achAwards" rows="5" maxlength="1800" placeholder="Амжилт бүрийг шинэ мөрөнд бич. Жишээ:&#10;Piano Lovers V — 1-р байр&#10;Улсын уралдаан — Алтан медаль"></textarea>
+      <textarea id="achAwards" rows="5" maxlength="30000" placeholder="Амжилт бүрийг шинэ мөрөнд бич. Жишээ:&#10;Piano Lovers V — 1-р байр&#10;Улсын уралдаан — Алтан медаль"></textarea>
       <label for="achPhoto">Хүүхдийн зураг</label><input id="achPhoto" type="file" accept="image/*">
       <label for="achMedals">Батламж, медалийн зураг (3 хүртэл)</label><input id="achMedals" type="file" accept="image/*" multiple>
       <div id="achFormMsg" class="msg"></div>
@@ -1118,8 +1118,8 @@
     <form id="hwForm" class="card" autocomplete="off">
       <div class="sheet-head"><h2 id="hwFormTitle">＋ Даалгавар</h2></div>
       <label for="hwStudent">Сурагч</label><select id="hwStudent"></select>
-      <label for="hwTitle">Даалгавар</label><input id="hwTitle" type="text" maxlength="120" placeholder="Жишээ: Для мажор гамм, 2 удаа" required>
-      <label for="hwNote">Тэмдэглэл (заавал биш)</label><textarea id="hwNote" rows="3" maxlength="500"></textarea>
+      <label for="hwTitle">Даалгавар</label><input id="hwTitle" type="text" maxlength="500" placeholder="Жишээ: Для мажор гамм, 2 удаа" required>
+      <label for="hwNote">Тэмдэглэл (заавал биш)</label><textarea id="hwNote" rows="3" maxlength="10000"></textarea>
       <label for="hwDue">Хугацаа</label><input id="hwDue" type="date">
       <div id="hwMsg" class="msg"></div>
       <div class="row"><button id="hwSave" type="submit">Хадгалах</button><button id="hwCancel" class="ghost" type="button">Болих</button></div>
@@ -1145,7 +1145,7 @@
       <div id="calGrid" class="calgrid"></div>
       <div class="calleg">🎹 хичээл · 📚 даалгавар · 🏆 тэмцээн</div>
       <div id="calDetail" class="hwlist"></div>
-      <div id="calNote" style="display:none"><label for="calNoteTxt">📝 Миний тэмдэглэл</label><textarea id="calNoteTxt" rows="3" maxlength="1000" placeholder="Энэ өдрийн ажил, тэмдэглэл..."></textarea><div class="row"><button id="calNoteSave" type="button">Хадгалах</button><button id="calNoteDel" class="ghost danger" type="button">🗑 Устгах</button></div><div id="calNoteMsg" class="msg"></div></div>
+      <div id="calNote" style="display:none"><label for="calNoteTxt">📝 Миний тэмдэглэл</label><textarea id="calNoteTxt" rows="3" maxlength="30000" placeholder="Энэ өдрийн ажил, тэмдэглэл..."></textarea><div class="row"><button id="calNoteSave" type="button">Хадгалах</button><button id="calNoteDel" class="ghost danger" type="button">🗑 Устгах</button></div><div id="calNoteMsg" class="msg"></div></div>
     </div>
   </div>
   <div id="heroModal" class="gmodal">
@@ -1193,7 +1193,7 @@
       <input id="ctTitle" type="text" maxlength="80" placeholder="Тэмцээний нэр" required>
       <input id="ctDate" type="text" maxlength="40" placeholder="Огноо (жишээ: 2026-12-20)">
       <input id="ctPlace" type="text" maxlength="80" placeholder="Байршил">
-      <textarea id="ctInfo" maxlength="1500" rows="4" placeholder="Дэлгэрэнгүй: нөхцөл, бүртгэл, төлбөр, хугацаа..."></textarea>
+      <textarea id="ctInfo" maxlength="30000" rows="4" placeholder="Дэлгэрэнгүй: нөхцөл, бүртгэл, төлбөр, хугацаа..."></textarea>
       <label for="ctFile">📷 Зар / постер зураг оруулах</label>
       <img id="ctPrev" alt="" style="display:none;width:100%;border-radius:12px">
       <input id="ctFile" type="file" accept="image/*">
@@ -1539,7 +1539,7 @@
           <button id="chatEmoji" class="tool" type="button" title="Эможи, стикер">😊</button>
           <button id="chatPhoto" class="tool" type="button" title="Зураг илгээх">📷</button>
           <input id="chatFile" type="file" accept="image/*" style="display:none">
-          <input id="chatInput" type="text" maxlength="500" placeholder="Зурвас бичих...">
+          <input id="chatInput" type="text" maxlength="10000" placeholder="Зурвас бичих...">
           <button id="chatSend" type="submit">➤</button>
         </form>
       </div>
@@ -2590,7 +2590,7 @@ function bubble(d) {
       if (nt == null) return;
       const t = nt.trim();
       if (!t || t === m.text) return;
-      try { await updateDoc(doc(db, "chats", openChatId, "messages", d.id), { text: t.slice(0, 500), edited: true }); }
+      try { await updateDoc(doc(db, "chats", openChatId, "messages", d.id), { text: t.slice(0, 10000), edited: true }); }
       catch (e) { console.error(e); alert("Засаж чадсангүй."); }
     });
     nm.append(ed);
@@ -2697,7 +2697,7 @@ $("chatForm").addEventListener("submit", async e => {
   if (!text) return;
   $("chatSend").disabled = true;
   const mids = Object.keys(pendingMentions).filter(id => text.indexOf("@" + pendingMentions[id]) >= 0);
-  const extra = { text: text.slice(0, 500) }; if (mids.length) extra.mentions = mids;
+  const extra = { text: text.slice(0, 10000) }; if (mids.length) extra.mentions = mids;
   if (await sendChat(extra)) { inp.value = ""; pendingMentions = {}; }
   $("chatSend").disabled = false;
   inp.focus();
@@ -3224,7 +3224,7 @@ function lessonWidget(box, student, editable, history) {
         ["📨 Илгээх", "Төлбөр орсон — илгээхгүй"]);
       if (pick !== 0) { st.className = "msg ok"; st.textContent = "Хадгалагдлаа · Сануулга илгээсэнгүй."; return; }
       const def = await payDefault(student, i);
-      const edited = prompt("Эцэг эхэд очих мэдэгдэл (хүсвэл засаарай):", def.slice(0, 400));
+      const edited = prompt("Эцэг эхэд очих мэдэгдэл (хүсвэл засаарай):", def.slice(0, 5000));
       if (edited === null) { st.className = "msg ok"; st.textContent = "Хадгалагдлаа · Сануулга илгээсэнгүй."; return; }
       const r = await sendPayReminder(student, i, ymNow, edited);
       if (r) { st.className = r.indexOf("явлаа") >= 0 ? "msg ok" : "msg err"; st.textContent = "Хадгалагдлаа · " + r; }
@@ -3589,7 +3589,7 @@ async function sendNotice(to, kind, text, studentId, studentName) {
   if (!to) return;
   const me = auth.currentUser;
   try {
-    await addDoc(collection(db, "notices"), { to, studentId: studentId || "", studentName: studentName || "", teacherId: me.uid, teacherName: (myProfile && myProfile.name) || me.email || "", kind, n: 0, ym: "", text: String(text).slice(0, 400), createdAt: serverTimestamp(), read: false });
+    await addDoc(collection(db, "notices"), { to, studentId: studentId || "", studentName: studentName || "", teacherId: me.uid, teacherName: (myProfile && myProfile.name) || me.email || "", kind, n: 0, ym: "", text: String(text).slice(0, 5000), createdAt: serverTimestamp(), read: false });
   } catch (e) { console.error(e); }
 }
 window.sendNotice = sendNotice;
@@ -3629,9 +3629,9 @@ async function sendPayReminder(student, n, ym, custom) {
     const tname = (myProfile && myProfile.name) || me.email;
     const nm = student.name || "Сурагч";
     const N = Number(student.plan) === 24 ? 24 : 12;
-    const text = (custom && custom.trim()) ? custom.trim().slice(0, 400) : (n === N
+    const text = (custom && custom.trim()) ? custom.trim().slice(0, 5000) : (n === N
       ? nm + "-ийн пиано хичээлийн " + N + " орол орж дууссан байна. Та төлбөрийг " + tname + " багшид шилжүүлэх үү?" + bankTxt
-      : nm + "-ийн " + n + "-р хичээл боллоо. Удахгүй " + N + " хичээл дуусна — сарын төлбөрөө " + tname + " багшид шилжүүлнэ үү." + bankTxt).slice(0, 400);
+      : nm + "-ийн " + n + "-р хичээл боллоо. Удахгүй " + N + " хичээл дуусна — сарын төлбөрөө " + tname + " багшид шилжүүлнэ үү." + bankTxt).slice(0, 5000);
     await setDoc(ref, {
       to: student.parentId, studentId: student.id, studentName: nm,
       teacherId: me.uid, teacherName: tname, kind: "pay", n, ym,
@@ -4447,6 +4447,17 @@ $("addForm").addEventListener("submit", async e => {
     if (r) loadAlbums();
   };
   window.hideGallery = function () { card.style.display = "none"; grid.textContent = ""; };
+  async function fillCover(a, ph) {
+    try {
+      const sn = await getDocs(query(collection(db, "photos"), where("album", "==", a.id), limit(1)));
+      sn.forEach(d => {
+        const p = d.data(); if (!p.data) return;
+        const im = el("img"); im.src = p.data; im.alt = "";
+        im.style.cssText = "width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px";
+        ph.replaceWith(im); a.cover = p.data;
+      });
+    } catch (_) {}
+  }
   async function loadAlbums() {
     openAlbum = null; msg.textContent = "";
     title.textContent = "🖼 Зургийн цомог";
@@ -4463,7 +4474,7 @@ $("addForm").addEventListener("submit", async e => {
       albums.forEach(a => {
         const t = el("button", "alb");
         t.type = "button";
-        if (a.cover) { const ci = el("img"); ci.src = a.cover; ci.alt = ""; ci.style.cssText = "width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px"; t.append(ci); } else t.append(el("span", "ic", "📁"));
+        if (a.cover) { const ci = el("img"); ci.src = a.cover; ci.alt = ""; ci.style.cssText = "width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px"; t.append(ci); } else { const ph = el("span", "ic", "📁"); t.append(ph); fillCover(a, ph); }
         t.append(el("b", null, a.name || "Цомог"));
         t.addEventListener("click", () => showAlbum(a));
         grid.append(t);
@@ -4604,7 +4615,7 @@ $("addForm").addEventListener("submit", async e => {
     if (!title) return;
     $("ctSave").disabled = true; fm.textContent = "Хадгалж байна...";
     try {
-      const data = { cat: $("ctCat").value, title: title.slice(0, 80), date: $("ctDate").value.trim().slice(0, 40), place: $("ctPlace").value.trim().slice(0, 80), info: $("ctInfo").value.trim().slice(0, 1500) };
+      const data = { cat: $("ctCat").value, title: title.slice(0, 80), date: $("ctDate").value.trim().slice(0, 40), place: $("ctPlace").value.trim().slice(0, 80), info: $("ctInfo").value.trim().slice(0, 30000) };
       const f = $("ctFile").files && $("ctFile").files[0];
       if (f) {
         let img = await photoToDataUrl(f, 800);
@@ -4927,7 +4938,7 @@ $("addForm").addEventListener("submit", async e => {
     e.preventDefault();
     const url = $("lkUrl").value.trim(), m = $("lkMsg"); m.className = "msg";
     if (!/^https?:\/\//i.test(url)) { m.className = "msg err"; m.textContent = "Линк https:// эсвэл http://-ээр эхлэх ёстой."; return; }
-    const data = { title: $("lkTitle").value.trim().slice(0, 80), url: url.slice(0, 300), note: $("lkNote").value.trim().slice(0, 200) };
+    const data = { title: $("lkTitle").value.trim().slice(0, 80), url: url.slice(0, 300), note: $("lkNote").value.trim().slice(0, 3000) };
     try {
       if (editing) await updateDoc(doc(db, "links", editing), data);
       else await addDoc(collection(db, "links"), Object.assign(data, { createdBy: chatUser.uid, createdAt: serverTimestamp() }));
@@ -5164,7 +5175,7 @@ $("addForm").addEventListener("submit", async e => {
     try {
       const data = {
         name: $("achName").value.trim().slice(0, 60), born: $("achBorn").value.trim().slice(0, 4), started: $("achStart").value.trim().slice(0, 4),
-        awards: $("achAwards").value.split("\n").map(x => x.trim().slice(0, 120)).filter(Boolean).slice(0, 15)
+        awards: $("achAwards").value.split("\n").map(x => x.trim().slice(0, 600)).filter(Boolean).slice(0, 60)
       };
       if (!data.name) { fm.className = "msg err"; fm.textContent = "Нэр бичнэ үү."; $("achSave").disabled = false; return; }
       const pf = $("achPhoto").files && $("achPhoto").files[0];
@@ -5584,7 +5595,7 @@ $("addForm").addEventListener("submit", async e => {
               const pick = await askChoice(i === N ? N + "-р хичээл орж дууслаа. Эцэг эхэд «Төлбөрөө багшид шилжүүлэх үү?» гэсэн сануулга илгээх үү?" : (N - 1) + "-р хичээл орлоо. Эцэг эхэд төлбөрийн сануулга илгээх үү?", ["📨 Илгээх", "Төлбөр орсон — илгээхгүй"]);
               if (pick !== 0) return;
               const def = await payDefault(st, i);
-              const edited = prompt("Эцэг эхэд очих мэдэгдэл (хүсвэл засаарай):", def.slice(0, 400));
+              const edited = prompt("Эцэг эхэд очих мэдэгдэл (хүсвэл засаарай):", def.slice(0, 5000));
               if (edited === null) return;
               const rr = await sendPayReminder(st, i, ym, edited); if (rr) alert(rr);
             }
