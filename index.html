@@ -528,6 +528,13 @@
   .tchip.on .cico { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(150,120,60,.35); }
   .tchip b { font-size: 12px; max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tcbody { display: flex; flex-direction: column; gap: 8px; }
+  #mentionPanel { display: none; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 6px; margin: 6px 0; max-height: 200px; overflow: auto; }
+  #mentionPanel.open { display: block; }
+  #mentionPanel .mnbtn { display: flex !important; align-items: center; gap: 10px; width: 100%; background: none !important; box-shadow: none !important; border: 0 !important; color: var(--ink) !important; padding: 6px 8px !important; text-align: left; border-radius: 10px !important; font-weight: 600 !important; }
+  #mentionPanel .mnbtn:active { background: var(--soft) !important; }
+  .bub.mnt { outline: 2px solid var(--accent); }
+  .xclose { position: absolute; top: 8px; right: 8px; z-index: 5; width: 34px; height: 34px; padding: 0 !important; border-radius: 50% !important; font-size: 15px; line-height: 1; background: var(--soft) !important; color: var(--ink) !important; box-shadow: none !important; border: 1px solid var(--line) !important; }
+  .gmodal > .card, .bm-card { position: relative; }
   #printArea { display: none; }
   #printArea h1 { font-size: 20px; margin: 0 0 4px; font-family: serif; }
   #printArea h2 { font-size: 16px; margin: 0 0 10px; font-family: serif; font-weight: 400; }
@@ -748,10 +755,10 @@
   .galgrid .alb:hover { transform: translateY(-4px) scale(1.03); }
   .galgrid .hint { flex: 1 0 100%; }
   @media (min-width: 700px) { .galgrid .alb { flex: 0 0 190px; } }
-  .galphotos { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .galphotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .gp { margin: 0; position: relative; }
-  .gp img { width: 100%; border-radius: 14px; display: block; cursor: pointer; }
-  .gp figcaption { font-size: 13px; opacity: .75; padding: 4px 2px; }
+  .gp img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; cursor: pointer; }
+  .gp figcaption { font-size: 11px; opacity: .75; padding: 2px; }
   .gp .gdel { position: absolute; top: 8px; right: 8px; padding: 2px 9px; background: rgba(0,0,0,.6); color: #fff; box-shadow: none; }
   #gameBtn, #gameBtn2 { display: none !important; }
   /* ---- Дэвсгэр хөгжим ---- */
@@ -1526,7 +1533,9 @@
         <div id="chatBox"></div>
         <div id="chatMsg" class="msg"></div>
         <div id="emojiPanel"></div>
+        <div id="mentionPanel"></div>
         <form id="chatForm" autocomplete="off">
+          <button id="chatMention" class="tool" type="button" title="Хүн дурдах (@)">@</button>
           <button id="chatEmoji" class="tool" type="button" title="Эможи, стикер">😊</button>
           <button id="chatPhoto" class="tool" type="button" title="Зураг илгээх">📷</button>
           <input id="chatFile" type="file" accept="image/*" style="display:none">
@@ -2351,6 +2360,7 @@ function watchLock(user, role, profile) {
 // ---- Чат: нууц бүлгүүд (админ/багш үүсгэнэ, зөвхөн гишүүд харна) ----
 let chatsUnsub = null, msgsUnsub = null, chatUser = null, chatProfile = null, chatRole = null;
 let chatMap = {}, openChatId = null, chatsFirst = true, usersCache = null, pendingOpen = null;
+let dirCache = null, pendingMentions = {};
 
 const seenKey = () => "adagio_seen_" + (chatUser ? chatUser.uid : "");
 function getSeen() { try { return JSON.parse(localStorage.getItem(seenKey()) || "{}"); } catch (_) { return {}; } }
@@ -2399,7 +2409,7 @@ function notifyNew(id, title, body) {
 function stopChat() {
   if (chatsUnsub) { chatsUnsub(); chatsUnsub = null; }
   if (msgsUnsub) { msgsUnsub(); msgsUnsub = null; }
-  chatMap = {}; openChatId = null; usersCache = null; pendingOpen = null;
+  chatMap = {}; openChatId = null; usersCache = null; pendingOpen = null; dirCache = null; pendingMentions = {};
   $("parentChatBox").textContent = "";
   document.title = "Adagio Piano School";
   $("toast").classList.remove("show");
@@ -2440,7 +2450,7 @@ function initChat(user, profile, role) {
       if (ch.type === "added") {
         if (c.createdBy !== user.uid) notifyNew(id, "Шинэ чат", c.name || "");
       } else if (c.last && c.last.uid !== user.uid && atMs(c) > atMs(prev)) {
-        notifyNew(id, (c.name || "Чат") + " · " + (c.last.name || ""), c.last.text || "");
+        notifyNew(id, ((c.last.mentions || []).includes(user.uid) ? "📣 " + (c.last.name || "") + " таныг дурдлаа · " : "") + (c.name || "Чат") + ((c.last.mentions || []).includes(user.uid) ? "" : " · " + (c.last.name || "")), c.last.text || "");
       }
     });
     chatsFirst = false;
@@ -2519,7 +2529,7 @@ function renderChatList() {
     t.append(el("small", null, c.last ? (c.last.name || "") + ": " + (c.last.text || "") : "Зурвас алга · " + (c.members || []).length + " гишүүн"));
     left.append(t);
     it.append(left);
-    if (isUnread(id, c)) it.append(el("span", "dot", "●"));
+    if (isUnread(id, c)) it.append(el("span", "dot", (c.last.mentions || []).includes(chatUser.uid) ? "📣" : "●"));
     it.addEventListener("click", () => openChat(id));
     box.append(it);
   });
@@ -2569,7 +2579,7 @@ function bubble(d) {
   const row = el("div", "brow" + (mine ? " me" : ""));
   const av = m.av ? Object.assign(document.createElement("img"), { className: "avatar", src: m.av, alt: "" }) : avatar({ name: m.name });
   row.append(av);
-  const b = el("div", "bub" + (mine ? " me" : "") + (m.sticker ? " stk" : ""));
+  const b = el("div", "bub" + (mine ? " me" : "") + (m.sticker ? " stk" : "") + ((m.mentions || []).includes(chatUser && chatUser.uid) ? " mnt" : ""));
   const nm = el("div", "nm");
   nm.append(el("span", "", (m.name || "?") + (m.role ? " · " + (ROLE_LABEL[m.role] || "") : "")));
   if (mine && m.text && !m.sticker && !m.photo) {
@@ -2672,7 +2682,7 @@ async function sendChat(extra) {
     await addDoc(collection(db, "chats", id, "messages"), data);
     msg.textContent = "";
     const prev = extra.sticker ? extra.sticker : extra.photo ? "📷 Зураг" : data.text.slice(0, 80);
-    try { await updateDoc(doc(db, "chats", id), { last: { uid: chatUser.uid, name, text: prev, at: serverTimestamp() } }); } catch (err) { console.error(err); }
+    try { await updateDoc(doc(db, "chats", id), { last: { uid: chatUser.uid, name, text: prev, mentions: extra.mentions || [], at: serverTimestamp() } }); } catch (err) { console.error(err); }
     return true;
   } catch (err) {
     console.error(err);
@@ -2686,7 +2696,9 @@ $("chatForm").addEventListener("submit", async e => {
   const inp = $("chatInput"), text = inp.value.trim();
   if (!text) return;
   $("chatSend").disabled = true;
-  if (await sendChat({ text: text.slice(0, 500) })) inp.value = "";
+  const mids = Object.keys(pendingMentions).filter(id => text.indexOf("@" + pendingMentions[id]) >= 0);
+  const extra = { text: text.slice(0, 500) }; if (mids.length) extra.mentions = mids;
+  if (await sendChat(extra)) { inp.value = ""; pendingMentions = {}; }
   $("chatSend").disabled = false;
   inp.focus();
 });
@@ -2716,7 +2728,30 @@ const STICKERS = ["🎹", "🎶", "👏", "🥳", "😍", "👍", "🙏", "❤�
   STICKERS.forEach(x => { const b = el("button", null, x); b.type = "button"; b.addEventListener("click", async () => { box.classList.remove("open"); await sendChat({ sticker: x }); }); g2.append(b); });
   box.append(g2);
 })();
-$("chatEmoji").addEventListener("click", () => $("emojiPanel").classList.toggle("open"));
+$("chatEmoji").addEventListener("click", () => { $("mentionPanel").classList.remove("open"); $("emojiPanel").classList.toggle("open"); });
+async function dirNames() {
+  if (dirCache) return dirCache;
+  dirCache = {};
+  try { const sn = await getDocs(collection(db, "directory")); sn.forEach(d => { dirCache[d.id] = d.data(); }); } catch (e) { console.error(e); }
+  return dirCache;
+}
+$("chatMention").addEventListener("click", async () => {
+  const p = $("mentionPanel");
+  $("emojiPanel").classList.remove("open");
+  if (!p.classList.toggle("open")) return;
+  const c = chatMap[openChatId]; if (!c) return;
+  p.textContent = "Уншиж байна...";
+  const dir = await dirNames();
+  p.textContent = "";
+  (c.members || []).filter(id => id !== chatUser.uid).forEach(id => {
+    const d = dir[id] || {}, nm = d.name || "Гишүүн";
+    const b = el("button", "mnbtn"); b.type = "button";
+    b.append(avatar({ name: nm, photo: d.av }), el("span", null, nm + (d.role ? " · " + (ROLE_LABEL[d.role] || "") : "")));
+    b.addEventListener("click", () => { pendingMentions[id] = nm; const i = $("chatInput"); i.value += "@" + nm + " "; p.classList.remove("open"); i.focus(); });
+    p.append(b);
+  });
+  if (!p.children.length) p.textContent = "Дурдах өөр гишүүн алга.";
+});
 
 // ---- Шинэ чат үүсгэх (админ, багш) ----
 async function loadPicker() {
@@ -4529,6 +4564,7 @@ $("addForm").addEventListener("submit", async e => {
         if (d.length > 650000) d = await photoToDataUrl(f, 700);
         if (d.length > 740000) continue;
         await addDoc(collection(db, "photos"), { album: openAlbum.id, data: d, caption: "", createdBy: uid, createdAt: serverTimestamp() });
+        if (!ok && !openAlbum.cover) { try { const cv = await resizeToDataUrl(f, 360); await updateDoc(doc(db, "albums", openAlbum.id), { cover: cv }); openAlbum.cover = cv; } catch (_) {} }
         ok++;
       } catch (err) { console.error(err); }
     }
@@ -4702,7 +4738,7 @@ $("addForm").addEventListener("submit", async e => {
     if (!unread.length) cb.append(el("div", "none", "Шинэ мессеж алга."));
     unread.forEach(id => {
       const c = chatMap[id], it = el("div", "bi");
-      it.append(el("b", null, c.name || "Чат"), el("span", null, ((c.last && c.last.name) || "") + ": " + ((c.last && c.last.text) || "")));
+      it.append(el("b", null, ((c.last && (c.last.mentions || []).includes(chatUser && chatUser.uid)) ? "📣 " : "") + (c.name || "Чат")), el("span", null, ((c.last && c.last.name) || "") + ": " + ((c.last && c.last.text) || "")));
       it.addEventListener("click", () => { $("bellSheet").classList.remove("open"); openChatPanel(); openChat(id); });
       cb.append(it);
     });
@@ -5963,6 +5999,35 @@ $("addForm").addEventListener("submit", async e => {
     n.style.animationDelay = (-Math.random() * 20) + "s";
     box.appendChild(n);
   }
+})();
+</script>
+<script>
+// Бүх нээгдсэн цонхонд ✕ товч + Esc товчоор хаах
+(function () {
+  const SEL = ".gmodal.open, #chatPanel.open, #menuSheet.open, #bellSheet.open, #teacherSheet.open, #bankModal.open, #gameModal.open, #skinSheet.open, #linkPage.open";
+  function addX(card) {
+    if (!card || card.dataset.xdone) return;
+    card.dataset.xdone = "1";
+    const has = Array.from(card.querySelectorAll("button")).some(b => b.textContent.trim() === "✕" || b.classList.contains("bm-x") || b.classList.contains("xclose"));
+    if (has) return;
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "xclose"; x.textContent = "✕"; x.setAttribute("aria-label", "Хаах");
+    x.addEventListener("click", () => { const m = card.closest(".gmodal, #bankModal, #askModal, #gameModal"); if (m) m.classList.remove("open"); });
+    card.append(x);
+  }
+  function scan() { document.querySelectorAll(".gmodal > .card, .gmodal > form.card").forEach(addX); }
+  scan();
+  new MutationObserver(scan).observe(document.body, { childList: true });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    const open = Array.from(document.querySelectorAll(SEL));
+    if (!open.length) return;
+    let top = open[0], tz = -1;
+    open.forEach(el => { const z = parseInt(getComputedStyle(el).zIndex, 10) || 0; if (z >= tz) { tz = z; top = el; } });
+    const btn = Array.from(top.querySelectorAll("button")).find(b => /^(✕|Хаах|Болих)$/.test(b.textContent.trim()) || b.classList.contains("bm-x"));
+    if (btn) btn.click(); else top.classList.remove("open");
+    e.preventDefault();
+  });
 })();
 </script>
 <script type="module" src="notes-addon.js"></script>
