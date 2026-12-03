@@ -1336,6 +1336,8 @@
         <button id="galAdd" type="button" style="display:none">＋ Зураг</button>
         <button id="galSel" class="ghost" type="button" style="display:none">☑ Сонгох</button>
         <button id="galRename" class="ghost" type="button" style="display:none">✏</button>
+        <button id="galCover" class="ghost" type="button" style="display:none">🖼 Нүүр зураг</button>
+        <input id="galCoverFile" type="file" accept="image/*" style="display:none">
         <button id="galDelAlbum" class="ghost danger" type="button" style="display:none">🗑</button></span></div>
       <input id="galFile" type="file" accept="image/*" multiple style="display:none">
       <div id="galBar" class="galbar" style="display:none">
@@ -4381,7 +4383,7 @@ $("addForm").addEventListener("submit", async e => {
 (function () {
   let role = null, uid = null, albums = [], openAlbum = null, galUnsub = null;
   const card = $("galleryCard"), grid = $("galGrid"), title = $("galTitle"), msg = $("galMsg");
-  const canEdit = () => role === "admin";
+  const canEdit = () => role === "admin" || role === "teacher";
   window.initGallery = function (user, r) {
     role = r; uid = user.uid; openAlbum = null;
     card.style.display = r ? "" : "none";
@@ -4404,7 +4406,8 @@ $("addForm").addEventListener("submit", async e => {
       albums.forEach(a => {
         const t = el("button", "alb");
         t.type = "button";
-        t.append(el("span", "ic", "📁"), el("b", null, a.name || "Цомог"));
+        if (a.cover) { const ci = el("img"); ci.src = a.cover; ci.alt = ""; ci.style.cssText = "width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px"; t.append(ci); } else t.append(el("span", "ic", "📁"));
+        t.append(el("b", null, a.name || "Цомог"));
         t.addEventListener("click", () => showAlbum(a));
         grid.append(t);
       });
@@ -4419,8 +4422,10 @@ $("addForm").addEventListener("submit", async e => {
     $("galBack").style.display = "";
     $("galNew").style.display = "none";
     $("galAdd").style.display = canEdit() ? "" : "none";
-    $("galDelAlbum").style.display = role === "admin" ? "" : "none";
-    $("galRename").style.display = (role === "admin") ? "" : "none";
+    const mineA = role === "admin" || (a.createdBy === uid && role === "teacher");
+    $("galDelAlbum").style.display = mineA ? "" : "none";
+    $("galRename").style.display = mineA ? "" : "none";
+    $("galCover").style.display = mineA ? "" : "none";
     grid.className = "galphotos"; grid.textContent = "Уншиж байна...";
     try {
       const snap = await getDocs(query(collection(db, "photos"), where("album", "==", a.id), limit(60)));
@@ -4457,13 +4462,23 @@ $("addForm").addEventListener("submit", async e => {
     try { await Promise.all(Array.from(picked).map(id => deleteDoc(doc(db, "photos", id)))); } catch (e) { console.error(e); msg.className = "msg err"; msg.textContent = "Зарим зургийг устгаж чадсангүй."; }
     selMode = false; picked = new Set(); showAlbum(openAlbum);
   });
-  $("galBack").addEventListener("click", () => { selMode = false; picked = new Set(); $("galBar").style.display = "none"; $("galSel").style.display = "none"; $("galDelAlbum").style.display = "none"; $("galRename").style.display = "none"; loadAlbums(); });
+  $("galBack").addEventListener("click", () => { selMode = false; picked = new Set(); $("galBar").style.display = "none"; $("galSel").style.display = "none"; $("galDelAlbum").style.display = "none"; $("galRename").style.display = "none"; $("galCover").style.display = "none"; loadAlbums(); });
   $("galRename").addEventListener("click", async () => {
     if (!openAlbum) return;
     const n = (prompt("Цомгийн шинэ нэр:", openAlbum.name || "") || "").trim();
     if (!n || n === openAlbum.name) return;
     try { await updateDoc(doc(db, "albums", openAlbum.id), { name: n.slice(0, 40) }); openAlbum.name = n.slice(0, 40); title.textContent = "📁 " + openAlbum.name; }
     catch (e) { console.error(e); msg.className = "msg err"; msg.textContent = "Нэр солиж чадсангүй (Rules шалгана уу)."; }
+  });
+  $("galCover").addEventListener("click", () => $("galCoverFile").click());
+  $("galCoverFile").addEventListener("change", async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = "";
+    if (!f || !openAlbum) return;
+    try {
+      const d = await resizeToDataUrl(f, 360);
+      await updateDoc(doc(db, "albums", openAlbum.id), { cover: d });
+      openAlbum.cover = d; msg.className = "msg ok"; msg.textContent = "Нүүр зураг солигдлоо.";
+    } catch (err) { console.error(err); msg.className = "msg err"; msg.textContent = "Нүүр зураг солиж чадсангүй (Rules шалгана уу)."; }
   });
   $("galNew").addEventListener("click", async () => {
     const n = (prompt("Цомгийн нэр:") || "").trim();
@@ -5914,5 +5929,6 @@ $("addForm").addEventListener("submit", async e => {
   }
 })();
 </script>
+<script type="module" src="notes-addon.js"></script>
 </body>
 </html>
