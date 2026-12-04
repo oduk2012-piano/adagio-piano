@@ -528,6 +528,21 @@
   .tchip.on .cico { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(150,120,60,.35); }
   .tchip b { font-size: 12px; max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tcbody { display: flex; flex-direction: column; gap: 8px; }
+  .tchip small { font-size: 11px; opacity: .8; margin-top: -4px; }
+  .homesec.collapsed > :not(.sheet-head) { display: none !important; }
+  .sheet-head.fold { cursor: pointer; }
+  .sheet-head.fold h3::after { content: " ▾"; opacity: .6; }
+  .homesec.collapsed .sheet-head.fold h3::after { content: " ▸"; }
+  .cells { display: block; }
+  table.lt { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.lt th { text-align: left; font-size: 11px; opacity: .7; padding: 4px 5px; border-bottom: 2px solid var(--line); }
+  table.lt td { padding: 4px 5px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  table.lt td.n { width: 26px; font-weight: 800; }
+  table.lt .cell { width: 38px; height: 30px; border-radius: 8px; font-size: 14px; }
+  table.lt input { padding: 5px 6px; font-size: 13px; border-radius: 8px; min-width: 0; }
+  table.lt input[type=date] { width: 128px; }
+  table.lt td.nt { width: 100%; }
+  @media (max-width: 520px) { table.lt input[type=date] { width: 112px; font-size: 12px; } }
   #mentionPanel { display: none; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 6px; margin: 6px 0; max-height: 200px; overflow: auto; }
   #mentionPanel.open { display: block; }
   #mentionPanel .mnbtn { display: flex !important; align-items: center; gap: 10px; width: 100%; background: none !important; box-shadow: none !important; border: 0 !important; color: var(--ink) !important; padding: 6px 8px !important; text-align: left; border-radius: 10px !important; font-weight: 600 !important; }
@@ -1028,6 +1043,8 @@
       <div class="sheet-head"><h2 id="menuTitle">Цэс</h2><button id="menuClose" class="ghost" type="button">✕</button></div>
       <button id="miContact" class="mi" type="button" style="display:none">✏ Холбоо барих мэдээлэл засах</button>
       <button id="miTeacher" class="mi" type="button" style="display:none">👩‍🏫 Багшийн мэдээлэл (данс, утас)</button>
+      <button id="miAdd" class="mi" type="button" style="display:none">➕ Хэрэглэгч нэмэх</button>
+      <button id="miUsers" class="mi" type="button" style="display:none">👥 Бүх хэрэглэгч, багшийн бүлэг</button>
       <button id="miInfo" class="mi" type="button">📝 Миний мэдээлэл</button>
       <button id="miSkin" class="mi" type="button">🎨 Өнгө сонгох</button>
       <button id="miPhoto" class="mi" type="button">📷 Профайл зураг солих</button>
@@ -3137,16 +3154,36 @@ function lessonWidget(box, student, editable, history) {
       " · тасалсан " + cnt.absent + " · чөлөөтэй " + cnt.leave + " · өвчтэй " + cnt.sick +
       " · үлдсэн " + Math.max(0, N - cnt.done - cnt.absent - cnt.leave - cnt.sick) + " (" + N + "-оос)";
     cells.textContent = "";
+    const tb = el("table", "lt");
+    const thr = el("tr");
+    ["№", "Төлөв", "Огноо", "Тэмдэглэл"].forEach(t => thr.append(el("th", null, t)));
+    tb.append(thr);
     for (let i = 1; i <= N; i++) {
       const v = marks[i] || "";
       const inf = info[i] || {};
-      const c = el("button", "cell" + (v ? " " + v : "") + (i === selected ? " pick" : "") +
-        (inf.note ? " has" : ""), MARK_SYM[v] || String(i));
+      const tr = el("tr");
+      tr.append(el("td", "n", String(i)));
+      const td1 = el("td");
+      const c = el("button", "cell" + (v ? " " + v : ""), MARK_SYM[v] || "—");
       c.type = "button";
-      c.disabled = loading;
-      c.addEventListener("click", () => { editable ? toggle(i) : select(i); });
-      cells.append(c);
+      c.disabled = loading || !editable;
+      if (editable) c.addEventListener("click", () => toggle(i));
+      td1.append(c); tr.append(td1);
+      const td2 = el("td"), td3 = el("td", "nt");
+      if (editable) {
+        const d = el("input"); d.type = "date"; d.value = inf.date || "";
+        const n = el("input"); n.type = "text"; n.maxLength = 3000; n.style.width = "100%";
+        n.placeholder = "Тэмдэглэл"; n.value = inf.note || "";
+        const save = () => saveInfo(i, d.value, n.value.trim());
+        d.addEventListener("change", save); n.addEventListener("change", save);
+        td2.append(d); td3.append(n);
+      } else {
+        td2.textContent = inf.date || "";
+        td3.textContent = inf.note || "";
+      }
+      tr.append(td2, td3); tb.append(tr);
     }
+    cells.append(tb);
     paintDetail();
   }
 
@@ -3154,6 +3191,7 @@ function lessonWidget(box, student, editable, history) {
 
   function paintDetail() {
     detail.textContent = "";
+    return;
     if (!selected) return;
     const inf = cur().info[selected] || {};
     detail.append(el("b", null, selected + "-р хичээл"));
@@ -4142,6 +4180,8 @@ $("addForm").addEventListener("submit", async e => {
     $("miMusic").style.display = $("musicFab").style.display === "none" ? "none" : "";
     $("miLock").style.display = window.PublicKeyCredential ? "" : "none";
     $("miTeacher").style.display = $("parentPanel").style.display !== "none" ? "" : "none";
+    const isAd = $("adminPanel").style.display !== "none";
+    $("miAdd").style.display = isAd ? "" : "none"; $("miUsers").style.display = isAd ? "" : "none";
     paintLockBtn();
     $("menuSheet").classList.add("open");
   });
@@ -4758,7 +4798,7 @@ $("addForm").addEventListener("submit", async e => {
     pend.forEach(u => {
       const it = el("div", "bi");
       it.append(el("b", null, u.name || u.email || "Шинэ хэрэглэгч"), el("span", null, (ROLE_LABEL[u.requested] || "") + " · зөвшөөрөл хүлээж байна"));
-      it.addEventListener("click", () => { $("bellSheet").classList.remove("open"); const t = $("adminPanel"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
+      it.addEventListener("click", () => { $("bellSheet").classList.remove("open"); if (window.openAdminPanel) window.openAdminPanel("#userList"); });
       pb.append(it);
     });
     const tb = $("bellContests"); tb.textContent = "";
@@ -5678,7 +5718,7 @@ $("addForm").addEventListener("submit", async e => {
 // ===== Төлбөрийн хяналт =====
 (function () {
   const pad = n => String(n).padStart(2, "0");
-  let role = null, uid = null, y, m, students = [], pays = {}, filt = "";
+  let role = null, uid = null, y, m, students = [], pays = {}, filt = "", teachers = [], payTeacher = null;
   const MN = ["1-р сар", "2-р сар", "3-р сар", "4-р сар", "5-р сар", "6-р сар", "7-р сар", "8-р сар", "9-р сар", "10-р сар", "11-р сар", "12-р сар"];
   const ymKey = () => y + "-" + pad(m + 1);
   const money = n => (Number(n) || 0).toLocaleString("en-US") + "₮";
@@ -5687,7 +5727,7 @@ $("addForm").addEventListener("submit", async e => {
     const box = $("payList"); box.textContent = "Уншиж байна...";
     try {
       if (role === "admin" || role === "teacher") {
-        if (!students.length) { const sn = await getDocs(collection(db, "users")); sn.forEach(d => { const u = Object.assign({ id: d.id }, d.data()); if (u.role === "student") students.push(u); }); students.sort((a, b) => (a.name || "").localeCompare(b.name || "")); if (role === "teacher") { const mine = students.filter(u => u.teacherId === uid); if (mine.length) students = mine; } }
+        if (!students.length) { teachers = []; const sn = await getDocs(collection(db, "users")); sn.forEach(d => { const u = Object.assign({ id: d.id }, d.data()); if (u.role === "student") students.push(u); else if (u.role === "teacher") teachers.push(u); }); students.sort((a, b) => (a.name || "").localeCompare(b.name || "")); if (role === "teacher") { const mine = students.filter(u => u.teacherId === uid); if (mine.length) students = mine; } }
       } else if (role === "parent") {
         const sn = await getDocs(query(collection(db, "users"), where("parentId", "==", uid))); students = []; sn.forEach(d => students.push(Object.assign({ id: d.id }, d.data())));
       }
@@ -5699,18 +5739,35 @@ $("addForm").addEventListener("submit", async e => {
   }
   function paint() {
     const box = $("payList"); box.textContent = "";
-    let list = students;
-    if (role === "admin") {
-      const fb = $("payFilterBox"); fb.textContent = "";
-      const sel = el("select"); sel.append(new Option("Бүх багш", ""));
-      Array.from(new Set(students.map(u => u.teacherName || "—"))).sort().forEach(n => sel.append(new Option(n, n)));
-      sel.value = filt; sel.addEventListener("change", () => { filt = sel.value; paint(); }); fb.append(sel);
-      if (filt) list = students.filter(u => (u.teacherName || "—") === filt);
-    }
+    let list = students, target = box;
+    const staffV = role === "admin" || role === "teacher";
+    $("payFilterBox").textContent = "";
     let paid = 0, sum = 0;
-    list.forEach(u => { const p = pays[u.id]; if (p && p.paid) { paid++; sum += Number(p.amount) || 0; } });
-    $("paySum").textContent = list.length ? "Төлсөн: " + paid + " / " + list.length + (role === "admin" || role === "teacher" ? " · Нийт: " + money(sum) : "") : "";
-    if (!list.length) { box.append(el("p", "hint", "Сурагч алга.")); return; }
+    students.forEach(u => { const p = pays[u.id]; if (p && p.paid) { paid++; sum += Number(p.amount) || 0; } });
+    $("paySum").textContent = students.length ? "Төлсөн: " + paid + " / " + students.length + (staffV ? " · Нийт: " + money(sum) : "") : "";
+    if (staffV) {
+      const groups = {};
+      students.forEach(u => { const k = u.teacherId || ""; (groups[k] = groups[k] || []).push(u); });
+      const tl = teachers.slice().sort((p, q) => (p.name || "").localeCompare(q.name || ""));
+      if (groups[""]) tl.push({ id: "", name: "Багшгүй" });
+      const strip = el("div", "tchrow"), body = el("div", "tcbody");
+      tl.forEach(t => {
+        const kids = groups[t.id] || [];
+        const pd = kids.filter(u => pays[u.id] && pays[u.id].paid).length;
+        const chip = el("button", "tchip" + (payTeacher === t.id ? " on" : "")); chip.type = "button";
+        const ic = el("span", "cico");
+        if (t.photo) { const im = el("img"); im.src = t.photo; im.alt = ""; ic.append(im); }
+        else ic.textContent = (t.name || t.email || "?").trim().charAt(0).toUpperCase();
+        chip.append(ic, el("b", null, (t.name || t.email || "Багш").split(" ")[0]), el("small", null, pd + "/" + kids.length));
+        chip.addEventListener("click", () => { payTeacher = payTeacher === t.id ? null : t.id; paint(); });
+        strip.append(chip);
+      });
+      box.append(strip, body);
+      target = body;
+      list = payTeacher === null ? [] : (groups[payTeacher] || []);
+      if (payTeacher === null) { body.append(el("p", "hint", "Багш дээр дарахад сурагчдын төлбөр гарна.")); return; }
+    }
+    if (!list.length) { target.append(el("p", "hint", "Сурагч алга.")); return; }
     list.forEach(u => {
       const p = pays[u.id] || {};
       const it = el("div", "hwi payi" + (p.paid ? " ok" : ""));
@@ -5733,11 +5790,11 @@ $("addForm").addEventListener("submit", async e => {
       } else {
         it.append(el("small", null, p.paid ? "Төлсөн" + (p.paidAt ? " · " + p.paidAt : "") + (p.amount ? " · " + money(p.amount) : "") : "Төлөгдөөгүй"));
       }
-      box.append(it);
+      target.append(it);
     });
   }
   window.initPay = function (user, r) {
-    role = r; uid = user.uid; students = []; pays = {};
+    role = r; uid = user.uid; students = []; pays = {}; teachers = []; payTeacher = r === "teacher" ? user.uid : null;
     const show = r === "admin" || r === "teacher" || r === "parent";
     $("payRow").style.display = show ? "" : "none";
     if (!show) return;
@@ -5745,6 +5802,8 @@ $("addForm").addEventListener("submit", async e => {
     const n = new Date(); y = n.getFullYear(); m = n.getMonth(); load();
   };
   window.hidePay = function () { $("payRow").style.display = "none"; $("payList").textContent = ""; role = null; };
+  const ph = $("payRow").querySelector(".sheet-head"); ph.classList.add("fold");
+  ph.addEventListener("click", () => $("payRow").classList.toggle("collapsed"));
   $("payPrev").addEventListener("click", () => { m--; if (m < 0) { m = 11; y--; } load(); });
   $("payNext").addEventListener("click", () => { m++; if (m > 11) { m = 0; y++; } load(); });
 })();
@@ -6039,6 +6098,28 @@ $("addForm").addEventListener("submit", async e => {
     if (btn) btn.click(); else top.classList.remove("open");
     e.preventDefault();
   });
+})();
+</script>
+<script>
+// Админ самбарыг цэсний цонх болгон шилжүүлнэ
+(function () {
+  const panel = document.getElementById("adminPanel");
+  if (!panel) return;
+  const modal = document.createElement("div"); modal.id = "adminModal"; modal.className = "gmodal";
+  const card = document.createElement("div"); card.className = "card"; card.style.width = "min(100%, 640px)";
+  panel.classList.remove("card", "panel"); panel.style.maxHeight = "86vh"; panel.style.overflowY = "auto";
+  card.append(panel); modal.append(card); document.body.append(modal);
+  modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
+  function open(targetSel) {
+    document.getElementById("menuSheet").classList.remove("open");
+    modal.classList.add("open");
+    const t = targetSel && panel.querySelector(targetSel);
+    panel.scrollTop = 0;
+    if (t) setTimeout(() => t.scrollIntoView({ block: "start" }), 30);
+  }
+  document.getElementById("miAdd").addEventListener("click", () => open("#addForm"));
+  document.getElementById("miUsers").addEventListener("click", () => open("#groupView"));
+  window.openAdminPanel = open;
 })();
 </script>
 <script type="module" src="notes-addon.js"></script>
