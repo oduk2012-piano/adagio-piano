@@ -528,6 +528,13 @@
   .tchip.on .cico { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(150,120,60,.35); }
   .tchip b { font-size: 12px; max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tcbody { display: flex; flex-direction: column; gap: 8px; }
+  #photoView .card { width: min(100%, 900px); }
+  #pvStage { position: relative; width: 100%; height: 72vh; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #000; user-select: none; -webkit-user-select: none; }
+  #pvStage img { max-width: 100%; max-height: 100%; transform-origin: center center; will-change: transform; -webkit-user-drag: none; pointer-events: none; }
+  .pvnav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; padding: 0 !important; border-radius: 12px !important; font-size: 34px; line-height: 1; background: rgba(0,0,0,.45) !important; color: #fff !important; box-shadow: none !important; border: 1px solid rgba(255,255,255,.25) !important; z-index: 2; }
+  #pvPrev { left: 6px; } #pvNext { right: 6px; }
+  #pvCount { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); color: #fff; background: rgba(0,0,0,.5); padding: 3px 12px; border-radius: 999px; font-size: 13px; z-index: 2; }
+  @media (hover: none) { .pvnav { opacity: .55; } }
   .tchip small { font-size: 11px; opacity: .8; margin-top: -4px; }
   .homesec.collapsed > :not(.sheet-head) { display: none !important; }
   .sheet-head.fold { cursor: pointer; }
@@ -1177,7 +1184,10 @@
   </div>
   <div id="photoView" class="gmodal">
     <div class="card" style="background:#000;padding:8px;align-items:center">
-      <img id="pvImg" alt="" style="max-width:100%;max-height:70vh;border-radius:10px">
+      <div id="pvStage"><img id="pvImg" alt="" draggable="false">
+        <button id="pvPrev" class="pvnav" type="button" aria-label="Өмнөх">‹</button>
+        <button id="pvNext" class="pvnav" type="button" aria-label="Дараах">›</button>
+        <span id="pvCount"></span></div>
       <div class="row"><button id="pvSave" type="button">⬇ Татаж авах</button><button id="pvProfile" type="button">👤 Профайл болгох</button><button id="pvCover" type="button" style="display:none">⭐ Цомгийн нүүр болгох</button><button id="pvClose" class="ghost" type="button">Хаах</button></div>
       <div id="pvMsg" class="msg"></div>
     </div>
@@ -4561,12 +4571,12 @@ $("addForm").addEventListener("submit", async e => {
             })();
             return;
           }
-          window.openPhotoView(p.data, mineA ? async () => {
-            const blob = await (await fetch(p.data)).blob();
+          window.openPhotoView(p.data, mineA ? async (srcNow) => {
+            const blob = await (await fetch(srcNow || p.data)).blob();
             const cv = await resizeToDataUrl(new File([blob], "c.jpg", { type: blob.type || "image/jpeg" }), 360);
             await updateDoc(doc(db, "albums", a.id), { cover: cv });
             a.cover = cv; openAlbum.cover = cv;
-          } : null);
+          } : null, ps.map(x => x.data), ps.indexOf(p));
         });
         f.append(im);
         if (selMode) { f.append(el("span", "tick", "✓")); if (picked.has(p.id)) f.classList.add("picked"); }
@@ -5675,7 +5685,63 @@ $("addForm").addEventListener("submit", async e => {
 (function () {
   let cur = "";
   let coverFn = null;
-  window.openPhotoView = function (src, onCover) { cur = src; coverFn = onCover || null; $("pvCover").style.display = coverFn ? "" : "none"; $("pvImg").src = src; $("pvMsg").textContent = ""; $("photoView").classList.add("open"); };
+  let list = [], idx = 0, sc = 1, tx = 0, ty = 0;
+  const pvImg = $("pvImg"), stage = $("pvStage");
+  const apply = () => { pvImg.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + sc + ")"; };
+  const resetZ = () => { sc = 1; tx = 0; ty = 0; apply(); };
+  function showAt(i) {
+    if (!list.length) return;
+    idx = (i + list.length) % list.length; cur = list[idx]; pvImg.src = cur; resetZ();
+    const many = list.length > 1;
+    $("pvPrev").style.display = many ? "" : "none"; $("pvNext").style.display = many ? "" : "none";
+    $("pvCount").textContent = many ? (idx + 1) + " / " + list.length : "";
+    $("pvMsg").textContent = "";
+  }
+  window.openPhotoView = function (src, onCover, all, at) {
+    coverFn = onCover || null; $("pvCover").style.display = coverFn ? "" : "none";
+    list = all && all.length ? all : [src]; showAt(typeof at === "number" && at >= 0 ? at : Math.max(0, list.indexOf(src)));
+    $("photoView").classList.add("open");
+  };
+  $("pvPrev").addEventListener("click", e => { e.stopPropagation(); showAt(idx - 1); });
+  $("pvNext").addEventListener("click", e => { e.stopPropagation(); showAt(idx + 1); });
+  document.addEventListener("keydown", e => {
+    if (!$("photoView").classList.contains("open")) return;
+    if (e.key === "ArrowLeft") showAt(idx - 1); else if (e.key === "ArrowRight") showAt(idx + 1);
+  });
+  // Хуруугаар томруулах (2 хуруу), хажуу тийш шудрах, давхар товшиж томруулах
+  const pts = new Map(); let d0 = 0, s0 = 1, sx = 0, sy = 0, tx0 = 0, ty0 = 0, moved = false, lastTap = 0, wasPinch = false;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  stage.addEventListener("pointerdown", e => {
+    if (e.target.closest(".pvnav")) return;
+    try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) { const [a, b] = Array.from(pts.values()); d0 = Math.hypot(a.x - b.x, a.y - b.y) || 1; s0 = sc; wasPinch = true; }
+    else { sx = e.clientX; sy = e.clientY; tx0 = tx; ty0 = ty; moved = false; wasPinch = false; }
+  });
+  stage.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) {
+      const [a, b] = Array.from(pts.values());
+      sc = clamp(s0 * Math.hypot(a.x - b.x, a.y - b.y) / d0, 1, 6); if (sc === 1) { tx = 0; ty = 0; } apply(); moved = true;
+    } else if (pts.size === 1 && sc > 1) {
+      tx = tx0 + (e.clientX - sx); ty = ty0 + (e.clientY - sy); apply();
+      if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 6) moved = true;
+    } else if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 6) moved = true;
+  });
+  function endPtr(e) {
+    if (!pts.has(e.pointerId)) return;
+    const was = pts.size; pts.delete(e.pointerId);
+    if (was === 1 && !wasPinch) {
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (sc <= 1.02 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) { showAt(dx < 0 ? idx + 1 : idx - 1); return; }
+      if (!moved) { const now = Date.now(); if (now - lastTap < 320) { if (sc > 1) resetZ(); else { sc = 2.5; tx = 0; ty = 0; apply(); } lastTap = 0; } else lastTap = now; }
+    }
+    if (pts.size === 1) { const r = Array.from(pts.values())[0]; sx = r.x; sy = r.y; tx0 = tx; ty0 = ty; }
+    if (sc < 1.02) resetZ();
+  }
+  stage.addEventListener("pointerup", endPtr); stage.addEventListener("pointercancel", endPtr);
+  stage.addEventListener("wheel", e => { e.preventDefault(); sc = clamp(sc * (e.deltaY < 0 ? 1.15 : 1 / 1.15), 1, 6); if (sc === 1) { tx = 0; ty = 0; } apply(); }, { passive: false });
   $("pvCover").addEventListener("click", async () => {
     if (!coverFn) return;
     const m = $("pvMsg"); m.className = "msg"; m.textContent = "Хадгалж байна...";
