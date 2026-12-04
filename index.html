@@ -5470,7 +5470,25 @@ $("addForm").addEventListener("submit", async e => {
     editSch = null; $("schForm").reset(); $("schDel").style.display = "none"; fillSel($("schStudent"), students); fillSel($("schTeacher"), teachers); { const f = students[0]; if (f && f.teacherId) $("schTeacher").value = f.teacherId; } $("schFormTitle").textContent = "＋ Хуваарь"; $("schMsg").textContent = ""; $("schModal").classList.add("open");
   });
   $("schCancel").addEventListener("click", () => $("schModal").classList.remove("open"));
-  $("schDel").addEventListener("click", async () => { if (!editSch || !confirm("Энэ хичээлийг устгах уу?")) return; try { await deleteDoc(doc(db, "schedule", editSch.id)); $("schModal").classList.remove("open"); loadSch(); } catch (e) { console.error(e); } });
+  let adminIds = null;
+  async function notifySch(d, txt) {
+    const ids = new Set([d.parentId, d.studentId, d.teacherId]);
+    try {
+      if (!adminIds) { adminIds = []; const sn = await getDocs(query(collection(db, "users"), where("role", "==", "admin"))); sn.forEach(x => adminIds.push(x.id)); }
+      adminIds.forEach(i => ids.add(i));
+    } catch (e) { console.error(e); }
+    ids.delete(uid); ids.delete(""); ids.delete(undefined);
+    ids.forEach(i => window.sendNotice(i, "sch", txt, d.studentId, d.studentName));
+  }
+  $("schDel").addEventListener("click", async () => {
+    if (!editSch || !confirm("Энэ хичээлийг устгах уу?")) return;
+    const gone = editSch;
+    try {
+      await deleteDoc(doc(db, "schedule", gone.id));
+      $("schModal").classList.remove("open"); loadSch();
+      notifySch(gone, (gone.studentName || "Сурагч") + "-ийн " + DAYS[gone.day] + " " + (gone.time || "") + " цагийн хичээл цуцлагдлаа");
+    } catch (e) { console.error(e); }
+  });
   $("schForm").addEventListener("submit", async e => {
     e.preventDefault();
     const st = students.find(x => x.id === $("schStudent").value); if (!st) return;
@@ -5487,8 +5505,7 @@ $("addForm").addEventListener("submit", async e => {
       for (const d of rest) await addDoc(collection(db, "schedule"), Object.assign({}, data, { day: d, createdAt: serverTimestamp() }));
       const dn = days.map(x => DAYS[x]).join(", ");
       const txt = data.studentName + "-ийн хичээлийн хуваарь " + (editSch ? "өөрчлөгдлөө" : "нэмэгдлээ") + ": " + dn + " " + data.time + " (45 мин)";
-      window.sendNotice(data.parentId, "sch", txt, data.studentId, data.studentName);
-      if (data.teacherId && data.teacherId !== uid) window.sendNotice(data.teacherId, "sch", txt, data.studentId, data.studentName);
+      notifySch(data, txt);
       $("schModal").classList.remove("open"); loadSch();
     } catch (err) { console.error(err); $("schMsg").className = "msg err"; $("schMsg").textContent = err.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Хадгалж чадсангүй."; }
     $("schSave").disabled = false;
