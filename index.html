@@ -1115,6 +1115,10 @@
           <label for="inMother">Ээжийн нэр</label><input id="inMother" type="text" maxlength="80">
           <small>Аав эсвэл ээжийн аль нэгийг заавал бичнэ.</small>
         </div>
+        <div id="inKidBox" style="display:none">
+          <label for="inKid">Хүүхдийн нэр</label><input id="inKid" type="text" maxlength="80" placeholder="Хүүхдийнхээ нэрийг бичнэ үү">
+          <label style="display:flex;gap:8px;align-items:center"><input id="inKidReg" type="checkbox" style="width:auto"> Хүүхэд минь аппд өөрөө бүртгэлтэй</label>
+        </div>
         <div id="inTeacherBox" style="display:none"><label for="inTeacher" id="inTeacherL">Багшаа сонгох</label><select id="inTeacher"></select></div>
         <div id="inForced" class="msg" style="display:none">Апп ашиглахын өмнө мэдээллээ бөглөнө үү (утас заавал).</div>
         <div id="inStatus" class="msg"></div>
@@ -1479,6 +1483,7 @@
 
     <div id="studentLessonPanel" class="home card" style="display:none">
       <h2>Миний хичээлийн бүртгэл</h2>
+      <div id="sNoticeBox" class="list"></div>
       <div id="studentLessonBox"></div>
     </div>
 
@@ -3670,8 +3675,9 @@ function initNotices(user, role) {
   if (noticesUnsub) { noticesUnsub(); noticesUnsub = null; }
   $("noticeBox").textContent = "";
   $("tNoticeBox").textContent = "";
-  if (role !== "parent" && role !== "teacher") return;
-  const boxId = role === "parent" ? "noticeBox" : "tNoticeBox";
+  const sb = $("sNoticeBox"); if (sb) sb.textContent = "";
+  if (role !== "parent" && role !== "teacher" && role !== "student") return;
+  const boxId = role === "parent" ? "noticeBox" : role === "student" ? "sNoticeBox" : "tNoticeBox";
   noticesUnsub = onSnapshot(query(collection(db, "notices"), where("to", "==", user.uid)), snap => {
     const box = $(boxId);
     box.textContent = "";
@@ -3909,6 +3915,7 @@ async function loadUsers() {
         const ib = el("button", "ghost", u.infoOk ? "ℹ Мэдээлэл (бөглөсөн)" : "ℹ Мэдээлэл (бөглөөгүй)"); ib.type = "button";
         ib.addEventListener("click", () => window.openInfo(u));
         row.append(ib);
+        if (u.kidName) row.append(el("small", null, "👶 Хүүхэд: " + u.kidName + (u.kidReg ? " (аппд бүртгэлтэй гэсэн — шалгаад холбоно уу)" : " (аппд бүртгэлгүй)")));
         if (u.wantTeacherName) row.append(el("small", null, "🎹 Эцэг эхийн сонгосон багш: " + u.wantTeacherName));
       }
 
@@ -5159,7 +5166,10 @@ $("addForm").addEventListener("submit", async e => {
   function paint() {
     const isKid = target.role === "student";
     $("inParents").style.display = isKid ? "" : "none";
-    const ownFirst = !!chatUser && target.id === chatUser.uid && (target.role === "student" || target.role === "parent") && !target.infoOk;
+    $("inKidBox").style.display = target.role === "parent" ? "" : "none";
+    $("inKid").value = target.kidName || ""; $("inKidReg").checked = !!target.kidReg;
+    $("inKid").disabled = locked; $("inKidReg").disabled = locked;
+    const ownFirst = !!chatUser && target.id === chatUser.uid && ((target.role === "student" && !target.infoOk) || target.role === "parent") && (!locked || target.role === "parent");
     $("inTeacherBox").style.display = ownFirst ? "" : "none";
     if (ownFirst) {
       $("inTeacherL").textContent = target.role === "parent" ? "Хүүхдийнхээ багшийг сонгоно уу" : "Багшаа сонгоно уу";
@@ -5192,6 +5202,10 @@ $("addForm").addEventListener("submit", async e => {
     if (target.role === "student" && !d.father && !d.mother) { st.className = "msg err"; st.textContent = "Аав эсвэл ээжийн аль нэгийн нэрийг заавал бичнэ үү."; return; }
     if (!d.name) { st.className = "msg err"; st.textContent = "Нэрээ бичнэ үү."; return; }
     if (forced && !d.phone) { st.className = "msg err"; st.textContent = "Утасны дугаараа бичнэ үү."; return; }
+    if (target.role === "parent") {
+      d.kidName = $("inKid").value.trim().slice(0, 80); d.kidReg = $("inKidReg").checked;
+      if (!d.kidName) { st.className = "msg err"; st.textContent = "Хүүхдийнхээ нэрийг бичнэ үү."; return; }
+    }
     d.infoOk = true;
     if ($("inTeacherBox").style.display !== "none") {
       const ts = $("inTeacher");
@@ -5647,7 +5661,9 @@ $("addForm").addEventListener("submit", async e => {
       if (editHW) await updateDoc(doc(db, "homework", editHW.id), { title: data.title, note: data.note, due: data.due });
       else {
         await addDoc(collection(db, "homework"), Object.assign(data, { done: false, doneAt: "", createdBy: uid, createdAt: serverTimestamp() }));
-        window.sendNotice(data.parentId, "hw", data.studentName + "-д шинэ даалгавар: " + data.title + (data.due ? " (хугацаа: " + data.due + ")" : ""), data.studentId, data.studentName);
+        const hwTxt = data.studentName + "-д шинэ даалгавар: " + data.title + (data.due ? " (хугацаа: " + data.due + ")" : "");
+        window.sendNotice(data.parentId, "hw", hwTxt, data.studentId, data.studentName);
+        if (!st.noPhone && st.id) window.sendNotice(st.id, "hw", hwTxt, data.studentId, data.studentName);
       }
       $("hwModal").classList.remove("open"); loadHW();
     } catch (err) { console.error(err); $("hwMsg").className = "msg err"; $("hwMsg").textContent = err.code === "permission-denied" ? "Эрх алга (Rules шинэчилнэ үү)." : "Хадгалж чадсангүй."; }
@@ -5661,7 +5677,9 @@ $("addForm").addEventListener("submit", async e => {
   $("schCancel").addEventListener("click", () => $("schModal").classList.remove("open"));
   let adminIds = null;
   async function notifySch(d, txt) {
-    const ids = new Set([d.parentId, d.studentId, d.teacherId]);
+    const ids = new Set([d.parentId, d.teacherId]);
+    const stu = (typeof students !== "undefined" && students.find && students.find(x => x.id === d.studentId)) || null;
+    if (!(stu && stu.noPhone)) ids.add(d.studentId);
     try {
       if (!adminIds) { adminIds = []; const sn = await getDocs(query(collection(db, "users"), where("role", "==", "admin"))); sn.forEach(x => adminIds.push(x.id)); }
       adminIds.forEach(i => ids.add(i));
