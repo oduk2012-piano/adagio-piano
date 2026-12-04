@@ -5217,6 +5217,19 @@ $("addForm").addEventListener("submit", async e => {
     }
     try {
       await updateDoc(doc(db, "users", target.id), d);
+      if (target.role === "parent" && chatUser && target.id === chatUser.uid) {
+        // Хүүхэд аппд бүртгэлгүй бол түүнд зориулсан түр "сурагч" карт үүсгэнэ (багш хичээлийн ирцийг тэмдэглэнэ)
+        const kidRef = doc(db, "users", "kid_" + target.id);
+        try {
+          if (d.kidReg) { await deleteDoc(kidRef); }
+          else if (d.kidName) {
+            const tid = d.wantTeacherId || target.wantTeacherId || "", tnm = d.wantTeacherName || target.wantTeacherName || "";
+            const ex = await getDoc(kidRef);
+            if (ex.exists()) await updateDoc(kidRef, { name: d.kidName, teacherId: tid, teacherName: tnm });
+            else await setDoc(kidRef, { role: "student", virtual: true, name: d.kidName, parentId: target.id, teacherId: tid, teacherName: tnm, plan: 12, infoOk: true, createdAt: serverTimestamp() });
+          }
+        } catch (e) { console.error(e); }
+      }
       Object.assign(target, d);
       if (chatUser && target.id === chatUser.uid) { $("whoName").textContent = d.name; }
       if (forced) { forced = false; $("infoModal").classList.remove("open"); }
