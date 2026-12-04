@@ -1178,7 +1178,7 @@
   <div id="photoView" class="gmodal">
     <div class="card" style="background:#000;padding:8px;align-items:center">
       <img id="pvImg" alt="" style="max-width:100%;max-height:70vh;border-radius:10px">
-      <div class="row"><button id="pvSave" type="button">⬇ Татаж авах</button><button id="pvProfile" type="button">👤 Профайл болгох</button><button id="pvClose" class="ghost" type="button">Хаах</button></div>
+      <div class="row"><button id="pvSave" type="button">⬇ Татаж авах</button><button id="pvProfile" type="button">👤 Профайл болгох</button><button id="pvCover" type="button" style="display:none">⭐ Цомгийн нүүр болгох</button><button id="pvClose" class="ghost" type="button">Хаах</button></div>
       <div id="pvMsg" class="msg"></div>
     </div>
   </div>
@@ -4547,7 +4547,12 @@ $("addForm").addEventListener("submit", async e => {
         const im = el("img"); im.src = p.data; im.alt = "";
         im.addEventListener("click", () => {
           if (selMode) { if (picked.has(p.id)) picked.delete(p.id); else picked.add(p.id); f.classList.toggle("picked", picked.has(p.id)); updBar(); return; }
-          window.openPhotoView(p.data);
+          window.openPhotoView(p.data, mineA ? async () => {
+            const blob = await (await fetch(p.data)).blob();
+            const cv = await resizeToDataUrl(new File([blob], "c.jpg", { type: blob.type || "image/jpeg" }), 360);
+            await updateDoc(doc(db, "albums", a.id), { cover: cv });
+            a.cover = cv; openAlbum.cover = cv;
+          } : null);
         });
         f.append(im);
         if (selMode) { f.append(el("span", "tick", "✓")); if (picked.has(p.id)) f.classList.add("picked"); }
@@ -5651,7 +5656,16 @@ $("addForm").addEventListener("submit", async e => {
 // ===== Зураг үзэх/татах + Нүүрний зураг засах =====
 (function () {
   let cur = "";
-  window.openPhotoView = function (src) { cur = src; $("pvImg").src = src; $("pvMsg").textContent = ""; $("photoView").classList.add("open"); };
+  let coverFn = null;
+  window.openPhotoView = function (src, onCover) { cur = src; coverFn = onCover || null; $("pvCover").style.display = coverFn ? "" : "none"; $("pvImg").src = src; $("pvMsg").textContent = ""; $("photoView").classList.add("open"); };
+  $("pvCover").addEventListener("click", async () => {
+    if (!coverFn) return;
+    const m = $("pvMsg"); m.className = "msg"; m.textContent = "Хадгалж байна...";
+    $("pvCover").disabled = true;
+    try { await coverFn(cur); m.className = "msg ok"; m.textContent = "Цомгийн нүүр зураг боллоо ✓"; }
+    catch (e) { console.error(e); m.className = "msg err"; m.textContent = "Хадгалж чадсангүй (Rules шалгана уу)."; }
+    $("pvCover").disabled = false;
+  });
   $("pvClose").addEventListener("click", () => $("photoView").classList.remove("open"));
   $("photoView").addEventListener("click", e => { if (e.target === $("photoView")) $("photoView").classList.remove("open"); });
   $("pvSave").addEventListener("click", async () => {
