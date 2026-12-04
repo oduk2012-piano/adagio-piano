@@ -1285,6 +1285,10 @@
           <option value="student">Сурагч</option>
         </select>
       </div>
+      <div id="suTeacherBox">
+        <label for="suTeacher">Багшаа сонгох</label>
+        <select id="suTeacher"><option value="">— Багшаа сонгоно уу —</option></select>
+      </div>
       <div>
         <label for="suEmail">Имэйл</label>
         <input id="suEmail" type="email" autocomplete="username" required>
@@ -2200,7 +2204,21 @@ function showSignup(on) {
   $("signupForm").style.display = on ? "" : "none";
   $("loginForm").style.display = on ? "none" : "";
 }
-$("showSignupBtn").addEventListener("click", () => { $("suMsg").textContent = ""; showSignup(true); });
+let suTeachers = [];
+async function loadSignupTeachers() {
+  const sel = $("suTeacher");
+  try {
+    const sn = await getDocs(collection(db, "teacherPub"));
+    suTeachers = []; sn.forEach(d => suTeachers.push({ id: d.id, name: (d.data().name || "").trim() }));
+    suTeachers = suTeachers.filter(t => t.name).sort((a, b) => a.name.localeCompare(b.name));
+  } catch (e) { console.error(e); suTeachers = []; }
+  sel.textContent = "";
+  sel.append(new Option(suTeachers.length ? "— Багшаа сонгоно уу —" : "— Багшийн жагсаалт хоосон —", ""));
+  suTeachers.forEach(t => sel.append(new Option(t.name, t.id)));
+}
+function syncSuTeacher() { $("suTeacherBox").style.display = $("suRole").value === "student" ? "" : "none"; }
+$("suRole").addEventListener("change", syncSuTeacher);
+$("showSignupBtn").addEventListener("click", () => { $("suMsg").textContent = ""; showSignup(true); syncSuTeacher(); loadSignupTeachers(); });
 $("suBack").addEventListener("click", () => showSignup(false));
 $("eyeBtn2").addEventListener("click", () => {
   const p = $("suPass"), hidden = p.type === "password";
@@ -2214,15 +2232,17 @@ $("signupForm").addEventListener("submit", async e => {
   const pass = $("suPass").value, role = $("suRole").value;
   if (role !== "parent" && role !== "student") return;
   msg.className = "msg err"; msg.textContent = "";
+  const tPick = role === "student" ? suTeachers.find(t => t.id === $("suTeacher").value) : null;
+  if (role === "student" && suTeachers.length && !tPick) { msg.textContent = "Багшаа сонгоно уу."; return; }
   btn.disabled = true; btn.textContent = "Илгээж байна...";
   signingUp = true;
   let created = false;
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, pass);
     created = true;
-    await setDoc(doc(db, "users", cred.user.uid), {
-      name, email, role: "pending", requested: role, createdAt: serverTimestamp()
-    });
+    const prof = { name, email, role: "pending", requested: role, createdAt: serverTimestamp() };
+    if (tPick) { prof.teacherId = tPick.id; prof.teacherName = tPick.name; }
+    await setDoc(doc(db, "users", cred.user.uid), prof);
     await signOut(auth);
     signingUp = false;
     $("signupForm").reset();
@@ -3319,10 +3339,10 @@ async function initLessonPanel(uid) {
   box.textContent = "Уншиж байна...";
   try {
     const snap = await getDocs(query(collection(db, "users"), where("role", "==", "student")));
-    const rows = [];
+    let rows = [];
     snap.forEach(d => rows.push(Object.assign({ id: d.id }, d.data())));
-    rows.sort((a, b) =>
-      (b.teacherId === uid) - (a.teacherId === uid) || (a.name || "").localeCompare(b.name || ""));
+    rows = rows.filter(r => r.teacherId === uid);
+    rows.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     if (!rows.length) { box.textContent = "Сурагч алга."; return; }
     rows.forEach(r => sel.append(new Option((r.name || r.email) + (r.teacherId === uid ? " ★" : ""), r.id)));
     const show = () => {
@@ -3467,9 +3487,10 @@ async function loadTeacherHome(uid) {
     const snap = await getDocs(collection(db, "users"));
     const rows = [];
     snap.forEach(d => rows.push(Object.assign({ id: d.id }, d.data())));
-    const total = rows.filter(r => r.role === "student").length;
-    const mine = rows.filter(r => r.role === "student" && r.teacherId === uid).length;
-    sub.textContent = "Нийт " + total + " сурагч, үүнээс таны бүлэгт " + mine + ".";
+    const myKids = rows.filter(r => r.role === "student" && r.teacherId === uid);
+    const myParents = {}; myKids.forEach(k => { if (k.parentId) myParents[k.parentId] = true; });
+    const view = rows.filter(r => r.id === uid || myKids.includes(r) || (r.role === "parent" && myParents[r.id]));
+    sub.textContent = "Таны бүлэгт " + myKids.length + " сурагч байна.";
     const onRemove = async st => {
       if (!confirm((st.name || "Сурагч") + "-г өөрийн бүлгээс хасах уу?")) return;
       try {
@@ -3477,7 +3498,7 @@ async function loadTeacherHome(uid) {
         loadTeacherHome(uid); initLessonPanel(uid);
       } catch (err) { console.error(err); alert("Хасаж чадсангүй."); }
     };
-    renderGroups(list, rows, uid, false, await loadBankMap(), onRemove);
+    renderGroups(list, view, uid, false, await loadBankMap(), onRemove);
     buildAddKids(rows, uid);
   } catch (err) {
     list.textContent = "Жагсаалт уншиж чадсангүй.";
@@ -4906,6 +4927,13 @@ $("addForm").addEventListener("submit", async e => {
       if (th) d.av = th;
       await setDoc(doc(db, "directory", user.uid), d);
     } catch (e) { console.error(e); }
+    try {
+      if (role === "teacher") await setDoc(doc(db, "teacherPub", user.uid), { name: (myProfile && myProfile.name) || user.email });
+      else if (role === "admin") {
+        const ts = await getDocs(query(collection(db, "users"), where("role", "==", "teacher")));
+        ts.forEach(t => { setDoc(doc(db, "teacherPub", t.id), { name: t.data().name || t.data().email || "Багш" }).catch(() => {}); });
+      }
+    } catch (e) { console.error(e); }
     heroRole = role; await window.loadHero();
   };
 })();
@@ -5368,7 +5396,7 @@ $("addForm").addEventListener("submit", async e => {
     teachers.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     if (role === "teacher") teachers = teachers.filter(t => t.id === uid);
     students.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-    if (role === "teacher") { const mine = students.filter(u => u.teacherId === uid); if (mine.length) students = mine; }
+    if (role === "teacher") students = students.filter(u => u.teacherId === uid);
     return students;
   }
   function fillSel(sel, list, cur) { sel.textContent = ""; list.forEach(u => sel.append(new Option(u.name || u.email, u.id))); if (cur) sel.value = cur; }
@@ -5855,7 +5883,7 @@ $("addForm").addEventListener("submit", async e => {
     const box = $("payList"); box.textContent = "Уншиж байна...";
     try {
       if (role === "admin" || role === "teacher") {
-        if (!students.length) { teachers = []; const sn = await getDocs(collection(db, "users")); sn.forEach(d => { const u = Object.assign({ id: d.id }, d.data()); if (u.role === "student") students.push(u); else if (u.role === "teacher") teachers.push(u); }); students.sort((a, b) => (a.name || "").localeCompare(b.name || "")); if (role === "teacher") { const mine = students.filter(u => u.teacherId === uid); if (mine.length) students = mine; } }
+        if (!students.length) { teachers = []; const sn = await getDocs(collection(db, "users")); sn.forEach(d => { const u = Object.assign({ id: d.id }, d.data()); if (u.role === "student") students.push(u); else if (u.role === "teacher") teachers.push(u); }); students.sort((a, b) => (a.name || "").localeCompare(b.name || "")); if (role === "teacher") { students = students.filter(u => u.teacherId === uid); teachers = teachers.filter(t => t.id === uid); } }
       } else if (role === "parent") {
         const sn = await getDocs(query(collection(db, "users"), where("parentId", "==", uid))); students = []; sn.forEach(d => students.push(Object.assign({ id: d.id }, d.data())));
       }
