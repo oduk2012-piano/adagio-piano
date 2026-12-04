@@ -3119,6 +3119,7 @@ function lessonWidget(box, student, editable, history) {
   let loading = false;
   let selected = 0;        // сонгосон хичээлийн дугаар
 
+  let w0 = null;
   const w = el("div", "lw");
   const top = el("div", "bar-top");
   const prevBtn = el("button", "ghost nav", "◀ Өмнөх 12 сар");
@@ -3128,6 +3129,44 @@ function lessonWidget(box, student, editable, history) {
   for (let i = 23; i >= 0; i--) mSel.append(new Option(win[i].y + " оны " + win[i].m + "-р сар", i));
   mSel.value = sel;
   top.append(prevBtn, nextBtn, mSel);
+  if (editable && myProfile && (myProfile.role === "teacher" || myProfile.role === "admin")) {
+    const pb = el("div", "planbox");
+    pb.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;padding:8px;border:1px dashed #c9a24b;border-radius:10px";
+    pb.append(el("b", null, "🎓 Сарын хичээл:"));
+    const ps = el("select"); ps.append(new Option("12 хичээл", "12"), new Option("24 хичээл (эрчимжүүлсэн)", "24"));
+    ps.value = String(Number(student.plan) === 24 ? 24 : 12);
+    const pst = el("small", null, student.planReq === "pending" ? "⏳ Эцэг эхийн хариу хүлээж байна" : student.planReq === "no" ? "❌ Эцэг эх зөвшөөрөөгүй" : student.planReq === "ok" ? "✅ Эцэг эх зөвшөөрсөн" : "");
+    ps.addEventListener("change", async () => {
+      const v = Number(ps.value);
+      try {
+        if (v === 24) {
+          const feeIn = prompt("20 хичээлийн төлбөр (₮):", String(student.planFee || 700000));
+          if (feeIn === null) { ps.value = String(Number(student.plan) === 24 ? 24 : 12); return; }
+          const fee = Math.max(0, Number(String(feeIn).replace(/[^0-9]/g, "")) || 700000);
+          if (!student.parentId) { alert("Эцэг эх холбогдоогүй тул асуух боломжгүй."); ps.value = String(Number(student.plan) === 24 ? 24 : 12); return; }
+          pst.textContent = "Илгээж байна...";
+          const me = auth.currentUser, tname = (myProfile && myProfile.name) || me.email || "";
+          const nm = student.name || "Сурагч";
+          await setDoc(doc(db, "notices", "plan_" + student.id + "_" + Date.now()), {
+            to: student.parentId, from: me.uid, studentId: student.id, studentName: nm, teacherId: me.uid, teacherName: tname,
+            kind: "plan", n: 0, ym: "", fee,
+            text: nm + "-ийн багш " + tname + ": Таны хүүхэд энэ сард эрчимжүүлсэн (20 цагийн) сургалт авахыг зөвшөөрч байна уу? 20 хичээлийн төлбөр " + fee.toLocaleString("en-US") + "₮. Зөвшөөрвөл хүүхэд ажлын болон амралтын бүх өдөр хичээлдээ ирэх боломжтой.",
+            createdAt: serverTimestamp(), read: false
+          });
+          await updateDoc(doc(db, "users", student.id), { planReq: "pending", planFee: fee });
+          student.planReq = "pending"; student.planFee = fee;
+          ps.value = String(Number(student.plan) === 24 ? 24 : 12);
+          pst.textContent = "⏳ Эцэг эхэд асуулт явлаа — хариу хүлээж байна";
+        } else {
+          await updateDoc(doc(db, "users", student.id), { plan: 12, planReq: "" });
+          student.plan = 12; student.planReq = "";
+          lessonWidget(box, student, editable, history);
+        }
+      } catch (e) { console.error(e); pst.textContent = "Алдаа гарлаа."; ps.value = String(Number(student.plan) === 24 ? 24 : 12); }
+    });
+    pb.append(ps, pst);
+    w0 = pb;
+  }
   const bars = el("div", "bars");
   const years = el("div", "years");
   const sum = el("div", "sum");
@@ -3137,7 +3176,7 @@ function lessonWidget(box, student, editable, history) {
     ? "Дарах бүрт: хоосон → ✓ орсон → ✗ тасалсан → Ч чөлөөтэй → Ө өвчтэй → хоосон. Сонгосон хичээлийн огноо, тэмдэглэлийг доор бичнэ."
     : "✓ орсон · ✗ тасалсан · Ч чөлөөтэй · Ө өвчтэй. Хичээл дээр дарж огноо, тэмдэглэлийг хар.") + " Сүүлийн 24 сарын ирцийг хадгална, график 12 сараар харагдана.");
   const st = el("div", "msg");
-  w.append(top, bars, years, sum, cells, detail, legend, st);
+  w.append(top, ...(w0 ? [w0] : []), bars, years, sum, cells, detail, legend, st);
   if (!history) { bars.style.display = "none"; years.style.display = "none"; prevBtn.style.display = "none"; nextBtn.style.display = "none"; mSel.style.display = "none"; }
   box.append(w);
 
@@ -3641,7 +3680,30 @@ function initNotices(user, role) {
     window.bellNoticeIds = rows.filter(n => !n.read).map(n => n.id);
     rows.filter(n => !n.read).forEach(n => {
       const row = el("div", "notice");
-      row.append(el("span", null, ({ ack: "✅ ", hw: "📚 ", sch: "🗓 ", paid: "💰 " }[n.kind] || "💳 ") + (n.text || "Мэдэгдэл")));
+      row.append(el("span", null, ({ ack: "✅ ", hw: "📚 ", sch: "🗓 ", paid: "💰 ", plan: "🎓 ", planans: "🎓 " }[n.kind] || "💳 ") + (n.text || "Мэдэгдэл")));
+      if (role === "parent" && n.kind === "plan" && n.teacherId) {
+        row.style.flexWrap = "wrap";
+        [["yes", "✅ Зөвшөөрч байна"], ["no", "❌ Зөвшөөрөхгүй"]].forEach(([ans, label]) => {
+          const pbtn = el("button", ans === "yes" ? "" : "ghost", label);
+          pbtn.type = "button";
+          pbtn.addEventListener("click", async () => {
+            row.querySelectorAll("button").forEach(x => x.disabled = true);
+            try {
+              await updateDoc(doc(db, "notices", n.id), { read: true, answer: ans });
+              const pn = (myProfile && myProfile.name) || user.email;
+              await setDoc(doc(db, "notices", "planans_" + n.id), {
+                to: n.teacherId, from: user.uid, studentId: n.studentId || "", studentName: n.studentName || "",
+                teacherId: n.teacherId, teacherName: n.teacherName || "", kind: "planans", n: 0, ym: "", fee: n.fee || 0, answer: ans,
+                text: pn + " (" + (n.studentName || "сурагч") + "-ийн эцэг эх) эрчимжүүлсэн (20 цагийн) сургалтыг " + (ans === "yes" ? "ЗӨВШӨӨРСӨН ✅" : "ЗӨВШӨӨРӨӨГҮЙ ❌") + ".",
+                createdAt: serverTimestamp(), read: false
+              });
+            } catch (e) { console.error(e); }
+          });
+          row.append(pbtn);
+        });
+        box.append(row);
+        return;
+      }
       const b = el("button", "ghost", role === "parent" ? "Ойлголоо" : "Ок");
       b.type = "button";
       b.addEventListener("click", async () => {
@@ -3663,11 +3725,22 @@ function initNotices(user, role) {
       row.append(b);
       box.append(row);
     });
+    if (role === "teacher") {
+      rows.filter(n => n.kind === "planans" && !n.applied && n.studentId).forEach(async n => {
+        if (window._planApplied && window._planApplied[n.id]) return;
+        (window._planApplied = window._planApplied || {})[n.id] = 1;
+        try {
+          const upd = n.answer === "yes" ? { plan: 24, planReq: "ok" } : { planReq: "no" };
+          await updateDoc(doc(db, "users", n.studentId), upd);
+          await updateDoc(doc(db, "notices", n.id), { applied: true });
+        } catch (e) { console.error(e); }
+      });
+    }
     const fresh = snap.docChanges().filter(c => c.type === "added" && !c.doc.data().read);
     if (fresh.length) {
       const f = fresh[0].doc.data();
       const t = f.text || "Мэдэгдэл";
-      const ttl = { ack: "✅ Эцэг эх ойлголоо", hw: "📚 Шинэ даалгавар", sch: "🗓 Хуваарь өөрчлөгдлөө", paid: "💰 Төлбөр хүлээн авлаа" }[f.kind] || "💳 Төлбөрийн сануулга";
+      const ttl = { ack: "✅ Эцэг эх ойлголоо", hw: "📚 Шинэ даалгавар", sch: "🗓 Хуваарь өөрчлөгдлөө", paid: "💰 Төлбөр хүлээн авлаа", plan: "🎓 Эрчимжүүлсэн сургалт", planans: "🎓 Эцэг эхийн хариу" }[f.kind] || "💳 Төлбөрийн сануулга";
       toast(ttl, t, null);
       chime();
       try { if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification(ttl, { body: t }); } catch (_) {}
