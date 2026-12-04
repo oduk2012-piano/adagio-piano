@@ -1115,6 +1115,7 @@
           <label for="inMother">Ээжийн нэр</label><input id="inMother" type="text" maxlength="80">
           <small>Аав эсвэл ээжийн аль нэгийг заавал бичнэ.</small>
         </div>
+        <div id="inTeacherBox" style="display:none"><label for="inTeacher" id="inTeacherL">Багшаа сонгох</label><select id="inTeacher"></select></div>
         <div id="inForced" class="msg" style="display:none">Апп ашиглахын өмнө мэдээллээ бөглөнө үү (утас заавал).</div>
         <div id="inStatus" class="msg"></div>
         <div class="row"><button id="inSave" type="submit">💾 Хадгалах</button><button id="inEdit" class="ghost" type="button" style="display:none">✏ Засварлах</button></div>
@@ -2351,7 +2352,11 @@ onAuthStateChanged(auth, async user => {
   initAch(user, role); window.initHW && window.initHW(user, role); window.initPay && window.initPay(user, role); window.initStaff && window.initStaff(user, role);
   watchPending(role);
   $("pianoZone").style.display = role === "parent" ? "none" : "contents";
-  if (role === "parent" && !(profile && profile.infoOk)) window.openInfo(Object.assign({ id: user.uid, email: user.email, role }, profile || {}), true);
+  if ((role === "parent" || role === "student") && !(profile && profile.infoOk)) {
+    const goInfo = () => window.openInfo(Object.assign({ id: user.uid, email: user.email, role }, profile || {}), true);
+    if (profile && profile.welcomed) goInfo();
+    else { showWelcome(goInfo); updateDoc(doc(db, "users", user.uid), { welcomed: true }).catch(() => {}); }
+  }
 
   refreshLists = () => {
     if (role === "admin") loadUsers();
@@ -2380,6 +2385,16 @@ function watchMusic(user, role) {
 }
 
 // ---- Сурагчийн эрх түр хаагдсан эсэх (админ хаана) ----
+function showWelcome(done) {
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:#0c0c0c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;opacity:0;transition:opacity .6s";
+  ov.innerHTML = '<div style="font-family:Georgia,serif;font-size:34px;color:#EAD9B8;letter-spacing:1px">Тавтай морил</div>' +
+    '<div style="font-family:\'Marck Script\',cursive;font-size:64px;color:#C9A86A;line-height:1.1;text-shadow:0 0 24px rgba(201,168,106,.55)">Adagio Family</div>' +
+    '<div style="margin-top:8px;font-size:30px">🎹</div>';
+  document.body.append(ov);
+  requestAnimationFrame(() => { ov.style.opacity = "1"; });
+  setTimeout(() => { ov.style.opacity = "0"; setTimeout(() => { ov.remove(); try { done && done(); } catch (_) {} }, 650); }, 4000);
+}
 let lockUnsub = null, lockTimer = null;
 function watchLock(user, role, profile) {
   if (lockUnsub) { lockUnsub(); lockUnsub = null; }
@@ -3406,6 +3421,10 @@ function renderGroups(box, users, myUid, showOrphanParents, bankMap, onRemove) {
       b.type = "button";
       b.addEventListener("click", () => rm(st));
       it.append(b);
+      it.style.flexWrap = "wrap";
+      const lc = lockControls(st, () => { try { refreshLists(); } catch (_) {} });
+      lc.style.flexBasis = "100%";
+      it.append(lc);
     }
     return it;
   }
@@ -3565,18 +3584,7 @@ function renderStudentHome(p) {
     if (r[0] === "Зураг") v.append(avatar(p, true));
     box.append(el("span", null, r[0]), v);
   });
-  {
-    const v = el("span", null, "Уншиж байна...");
-    box.append(el("span", null, "Төлбөрийн данс"), v);
-    if (!(p && p.teacherId)) {
-      v.textContent = "Үндсэн багш тохируулаагүй байна";
-    } else {
-      getDoc(doc(db, "bank", p.teacherId)).then(sn => {
-        v.textContent = "";
-        v.append(bankLine(sn.exists() ? sn.data() : null, false, p.teacherName));
-      }).catch(err => { console.error(err); v.textContent = ""; v.append(bankLine(null, true)); });
-    }
-  }
+
 }
 
 // ---- Админ: сурагчийн эрхийг түр хаах ----
@@ -3828,6 +3836,7 @@ async function loadUsers() {
         const ib = el("button", "ghost", u.infoOk ? "ℹ Мэдээлэл (бөглөсөн)" : "ℹ Мэдээлэл (бөглөөгүй)"); ib.type = "button";
         ib.addEventListener("click", () => window.openInfo(u));
         row.append(ib);
+        if (u.wantTeacherName) row.append(el("small", null, "🎹 Эцэг эхийн сонгосон багш: " + u.wantTeacherName));
       }
 
       if (u.role === "pending") {
@@ -5066,9 +5075,28 @@ $("addForm").addEventListener("submit", async e => {
   let target = null, locked = false, forced = false;
   const F = ["name", "phone", "contactEmail", "fb", "father", "mother"];
   const ids = { name: "inName", phone: "inPhone", contactEmail: "inMail", fb: "inFb", father: "inFather", mother: "inMother" };
+  let tList = null;
+  async function loadT() {
+    if (tList) return tList;
+    tList = [];
+    try { const sn = await getDocs(collection(db, "teacherPub")); sn.forEach(d => tList.push({ id: d.id, name: d.data().name || "" })); } catch (e) { console.error(e); }
+    tList = tList.filter(t => t.name).sort((a, b) => a.name.localeCompare(b.name));
+    return tList;
+  }
   function paint() {
     const isKid = target.role === "student";
     $("inParents").style.display = isKid ? "" : "none";
+    const ownFirst = !!chatUser && target.id === chatUser.uid && (target.role === "student" || target.role === "parent") && !target.infoOk;
+    $("inTeacherBox").style.display = ownFirst ? "" : "none";
+    if (ownFirst) {
+      $("inTeacherL").textContent = target.role === "parent" ? "Хүүхдийнхээ багшийг сонгоно уу" : "Багшаа сонгоно уу";
+      loadT().then(list => {
+        const s = $("inTeacher"); s.textContent = "";
+        s.append(new Option(list.length ? "— Сонгоно уу —" : "— Багшийн жагсаалт хоосон —", ""));
+        list.forEach(t => s.append(new Option(t.name, t.id)));
+        s.value = (target.role === "parent" ? target.wantTeacherId : target.teacherId) || "";
+      });
+    }
     F.forEach(k => { $(ids[k]).value = target[k] || ""; $(ids[k]).disabled = locked; });
     $("inSave").style.display = locked ? "none" : "";
     $("inEdit").style.display = locked ? "" : "none";
@@ -5092,6 +5120,14 @@ $("addForm").addEventListener("submit", async e => {
     if (!d.name) { st.className = "msg err"; st.textContent = "Нэрээ бичнэ үү."; return; }
     if (forced && !d.phone) { st.className = "msg err"; st.textContent = "Утасны дугаараа бичнэ үү."; return; }
     d.infoOk = true;
+    if ($("inTeacherBox").style.display !== "none") {
+      const ts = $("inTeacher");
+      if (ts.options.length > 1 && !ts.value) { st.className = "msg err"; st.textContent = "Багшаа сонгоно уу."; return; }
+      if (ts.value) {
+        const nm = ts.options[ts.selectedIndex].text;
+        if (target.role === "parent") { d.wantTeacherId = ts.value; d.wantTeacherName = nm; } else { d.teacherId = ts.value; d.teacherName = nm; }
+      }
+    }
     try {
       await updateDoc(doc(db, "users", target.id), d);
       Object.assign(target, d);
