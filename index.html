@@ -545,6 +545,12 @@
   table.lt th { text-align: left; font-size: 11px; opacity: .7; padding: 4px 5px; border-bottom: 2px solid var(--line); }
   table.lt td { padding: 4px 5px; border-bottom: 1px solid var(--line); vertical-align: middle; }
   table.lt td.n { width: 26px; font-weight: 800; }
+  .cellgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stlab { display: inline-block; min-width: 76px; text-align: center; padding: 5px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--soft); border: 1px solid var(--line); }
+  .stlab.done { background: #2ECC71; border-color: #2ECC71; color: #fff; }
+  .stlab.absent { background: #FF5C5C; border-color: #FF5C5C; color: #fff; }
+  .stlab.leave { background: #F0A92B; border-color: #F0A92B; color: #1B1408; }
+  .stlab.sick { background: #4A90D9; border-color: #4A90D9; color: #fff; }
   table.lt .cell { width: 38px; height: 30px; border-radius: 8px; font-size: 14px; }
   table.lt input { padding: 5px 6px; font-size: 13px; border-radius: 8px; min-width: 0; }
   table.lt input[type=date] { width: 128px; }
@@ -3164,6 +3170,16 @@ function lessonWidget(box, student, editable, history) {
       " · тасалсан " + cnt.absent + " · чөлөөтэй " + cnt.leave + " · өвчтэй " + cnt.sick +
       " · үлдсэн " + Math.max(0, N - cnt.done - cnt.absent - cnt.leave - cnt.sick) + " (" + N + "-оос)";
     cells.textContent = "";
+    const grid = el("div", "cellgrid");
+    for (let i = 1; i <= N; i++) {
+      const v = marks[i] || "";
+      const gc = el("button", "cell" + (v ? " " + v : "") + (((info[i] || {}).note) ? " has" : ""), MARK_SYM[v] || String(i));
+      gc.type = "button"; gc.disabled = loading || !editable;
+      if (editable) gc.addEventListener("click", () => toggle(i));
+      grid.append(gc);
+    }
+    cells.append(grid);
+    const LBL = { done: "✓ Орсон", absent: "✗ Тасалсан", leave: "Ч Чөлөөтэй", sick: "Ө Өвчтэй" };
     const tb = el("table", "lt");
     const thr = el("tr");
     ["№", "Төлөв", "Огноо", "Тэмдэглэл"].forEach(t => thr.append(el("th", null, t)));
@@ -3174,11 +3190,7 @@ function lessonWidget(box, student, editable, history) {
       const tr = el("tr");
       tr.append(el("td", "n", String(i)));
       const td1 = el("td");
-      const c = el("button", "cell" + (v ? " " + v : ""), MARK_SYM[v] || "—");
-      c.type = "button";
-      c.disabled = loading || !editable;
-      if (editable) c.addEventListener("click", () => toggle(i));
-      td1.append(c); tr.append(td1);
+      td1.append(el("span", "stlab" + (v ? " " + v : ""), LBL[v] || "—")); tr.append(td1);
       const td2 = el("td"), td3 = el("td", "nt");
       if (editable) {
         const d = el("input"); d.type = "date"; d.value = inf.date || "";
@@ -3253,7 +3265,8 @@ function lessonWidget(box, student, editable, history) {
     const next = MARK_NEXT[was] !== undefined ? MARK_NEXT[was] : "";
     if (next) marks[i] = next; else delete marks[i];
     // Орсон гэж тэмдэглэхэд огноог өнөөдрөөр автоматаар бөглөнө
-    if (next === "done" && !(info[i] && info[i].date)) {
+    if (!next && info[i] && !info[i].note) delete info[i];
+    if (next && !(info[i] && info[i].date)) {
       const t = new Date();
       const iso = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
       info[i] = Object.assign({}, info[i], { date: iso });
