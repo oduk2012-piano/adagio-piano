@@ -1340,7 +1340,7 @@
     </div>
 
     <div id="achRow" class="homesec" style="display:none">
-      <div class="sheet-head"><h3>🏅 Амжилт, шагнал</h3><button id="achNew" class="ghost" type="button" style="display:none">＋ Нэмэх</button></div>
+      <div class="sheet-head"><h3>🏅 Амжилт, шагнал</h3><button id="achPerm" class="ghost" type="button" style="display:none">🔑 Эрх</button><button id="achNew" class="ghost" type="button" style="display:none">＋ Нэмэх</button></div>
       <div class="achwrap"><button id="achL" class="achar" type="button" aria-label="Зүүн">◀</button><div id="achScroll" class="hscroll"></div><button id="achR" class="achar" type="button" aria-label="Баруун">▶</button></div>
     </div>
 
@@ -5225,8 +5225,9 @@ $("addForm").addEventListener("submit", async e => {
 (function () {
   let role = null, uid = null, list = [], editing = null;
   const row = $("achRow"), box = $("achScroll");
-  const staff = () => role === "admin";
-  window.initAch = function (user, r) { role = r; uid = user.uid; $("achNew").style.display = staff() ? "" : "none"; if (r) load(); };
+  const isMgr = () => role === "admin" || role === "teacher";
+  const staff = () => isMgr() || (myProfile && myProfile.achPerm === true);
+  window.initAch = function (user, r) { role = r; uid = user.uid; $("achNew").style.display = staff() ? "" : "none"; $("achPerm").style.display = isMgr() ? "" : "none"; if (r) load(); };
   window.hideAch = function () { row.style.display = "none"; box.textContent = ""; };
   $("achL").addEventListener("click", () => box.scrollBy({ left: -270, behavior: "smooth" }));
   $("achR").addEventListener("click", () => box.scrollBy({ left: 270, behavior: "smooth" }));
@@ -5266,7 +5267,7 @@ $("addForm").addEventListener("submit", async e => {
     if (meta) m.append(el("div", "ctmeta", meta));
     (a.awards || []).forEach(t => m.append(el("div", "achaw", "🏅 " + t)));
     (a.medals || []).forEach(src => { const im = Object.assign(el("img", "ctbig"), { src, alt: "" }); im.addEventListener("click", () => { const w = window.open(); if (w) w.document.write('<body style="margin:0;background:#000"><img src="' + src + '" style="max-width:100%;display:block;margin:auto">'); }); m.append(im); });
-    if (role === "admin") {
+    if (role === "admin" || (a.createdBy === uid && staff())) {
       const ed = el("button", "ghost", "✏ Засах"); ed.type = "button";
       ed.addEventListener("click", () => {
         editing = a.id; $("achForm").reset(); $("achFormTitle").textContent = "✏ Амжилт засах";
@@ -5280,6 +5281,44 @@ $("addForm").addEventListener("submit", async e => {
     $("achModal").classList.add("open");
   }
   $("achModal").addEventListener("click", e => { if (e.target === $("achModal")) $("achModal").classList.remove("open"); });
+  let permModal = null, permBody = null;
+  $("achPerm").addEventListener("click", async () => {
+    if (!permModal) {
+      permModal = el("div", "gmodal"); const card = el("div", "card");
+      const hd = el("div", "sheet-head"); hd.append(el("h2", null, "🔑 Амжилт нэмэх эрх"));
+      const x = el("button", "ghost", "✕"); x.type = "button"; x.addEventListener("click", () => permModal.classList.remove("open")); hd.append(x);
+      permBody = el("div", "list"); card.append(hd, el("p", "hint", "Сонгосон эцэг эх, сурагч өөрсдийн амжилт, зураг нэмж, өөрийнхөө оруулсныг засна."), permBody);
+      permModal.append(card); document.body.append(permModal);
+      permModal.addEventListener("click", e => { if (e.target === permModal) permModal.classList.remove("open"); });
+    }
+    permBody.textContent = "Уншиж байна..."; permModal.classList.add("open");
+    try {
+      const sn = await getDocs(collection(db, "users")); const all = [];
+      sn.forEach(d => all.push(Object.assign({ id: d.id }, d.data())));
+      let rows = all.filter(u => u.role === "student" || u.role === "parent");
+      if (role === "teacher") {
+        const kids = all.filter(u => u.role === "student" && u.teacherId === uid), pids = {};
+        kids.forEach(k => { if (k.parentId) pids[k.parentId] = true; });
+        rows = rows.filter(u => (u.role === "student" && u.teacherId === uid) || (u.role === "parent" && pids[u.id]));
+      }
+      rows.sort((a, b) => (a.role === b.role ? 0 : a.role === "parent" ? -1 : 1) || (a.name || "").localeCompare(b.name || ""));
+      permBody.textContent = "";
+      if (!rows.length) { permBody.append(el("p", "hint", "Хэрэглэгч алга.")); return; }
+      rows.forEach(u => {
+        const r = el("label", "item"); r.style.cursor = "pointer";
+        const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = u.achPerm === true; cb.style.cssText = "width:22px;height:22px;flex:none";
+        const nm = el("div"); nm.append(el("b", null, u.name || u.email || "—"), el("small", null, ROLE_LABEL[u.role] || ""));
+        r.append(nm, cb);
+        cb.addEventListener("change", async () => {
+          cb.disabled = true;
+          try { await updateDoc(doc(db, "users", u.id), { achPerm: cb.checked }); u.achPerm = cb.checked; }
+          catch (err) { console.error(err); cb.checked = !cb.checked; alert("Хадгалж чадсангүй (Rules шалгана уу)."); }
+          cb.disabled = false;
+        });
+        permBody.append(r);
+      });
+    } catch (e) { console.error(e); permBody.textContent = "Уншиж чадсангүй."; }
+  });
   $("achNew").addEventListener("click", () => { editing = null; $("achForm").reset(); $("achFormTitle").textContent = "＋ Хүүхдийн амжилт"; $("achFormMsg").textContent = ""; $("achFormModal").classList.add("open"); });
   $("achCancel").addEventListener("click", () => $("achFormModal").classList.remove("open"));
   $("achForm").addEventListener("submit", async e => {
