@@ -5213,7 +5213,7 @@ $("addForm").addEventListener("submit", async e => {
     $("inKidBox").style.display = target.role === "parent" ? "" : "none";
     $("inKid").value = target.kidName || ""; $("inKidReg").checked = !!target.kidReg;
     $("inKid").disabled = locked; $("inKidReg").disabled = locked;
-    const ownFirst = !!chatUser && target.id === chatUser.uid && ((target.role === "student" && !target.infoOk) || target.role === "parent") && (!locked || target.role === "parent");
+    const ownFirst = !!chatUser && target.id === chatUser.uid && (target.role === "student" || target.role === "parent") && !target.infoOk;
     $("inTeacherBox").style.display = ownFirst ? "" : "none";
     if (ownFirst) {
       $("inTeacherL").textContent = target.role === "parent" ? "Хүүхдийнхээ багшийг сонгоно уу" : "Багшаа сонгоно уу";
@@ -5270,7 +5270,7 @@ $("addForm").addEventListener("submit", async e => {
             const tid = d.wantTeacherId || target.wantTeacherId || "", tnm = d.wantTeacherName || target.wantTeacherName || "";
             const ex = await getDoc(kidRef);
             const ct = { phone: d.phone || "", contactEmail: d.contactEmail || "", fb: d.fb || "", father: "Эцэг эх: " + (d.name || "") };
-            if (ex.exists()) await updateDoc(kidRef, Object.assign({ name: d.kidName, teacherId: tid, teacherName: tnm }, ct));
+            if (ex.exists()) await updateDoc(kidRef, Object.assign({ name: d.kidName }, ct));
             else await setDoc(kidRef, Object.assign({ role: "student", virtual: true, name: d.kidName, parentId: target.id, teacherId: tid, teacherName: tnm, plan: 12, infoOk: true, createdAt: serverTimestamp() }, ct));
           }
         } catch (e) { console.error(e); }
