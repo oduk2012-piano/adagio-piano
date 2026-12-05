@@ -1302,6 +1302,10 @@
           <option value="student">Сурагч</option>
         </select>
       </div>
+      <div id="suKidBox">
+        <label for="suKid">Хүүхдийн нэр</label>
+        <input id="suKid" type="text" maxlength="80" placeholder="Хүүхдийнхээ нэрийг бичнэ үү">
+      </div>
       <div id="suTeacherBox">
         <label for="suTeacher">Багшаа сонгох</label>
         <select id="suTeacher"><option value="">— Багшаа сонгоно уу —</option></select>
@@ -2234,7 +2238,7 @@ async function loadSignupTeachers() {
   sel.append(new Option(suTeachers.length ? "— Багшаа сонгоно уу —" : "— Багшийн жагсаалт хоосон —", ""));
   suTeachers.forEach(t => sel.append(new Option(t.name, t.id)));
 }
-function syncSuTeacher() { $("suTeacherBox").style.display = $("suRole").value === "student" ? "" : "none"; }
+function syncSuTeacher() { $("suTeacherBox").style.display = ""; }
 $("suRole").addEventListener("change", syncSuTeacher);
 $("showSignupBtn").addEventListener("click", () => { $("suMsg").textContent = ""; showSignup(true); syncSuTeacher(); loadSignupTeachers(); });
 $("suBack").addEventListener("click", () => showSignup(false));
@@ -2243,6 +2247,10 @@ $("eyeBtn2").addEventListener("click", () => {
   p.type = hidden ? "text" : "password";
   $("eyeBtn2").textContent = hidden ? "🙈" : "👁";
 });
+{
+  const syncKid = () => { $("suKidBox").style.display = $("suRole").value === "parent" ? "" : "none"; };
+  $("suRole").addEventListener("change", syncKid); syncKid();
+}
 $("signupForm").addEventListener("submit", async e => {
   e.preventDefault();
   const msg = $("suMsg"), btn = $("suBtn");
@@ -2250,8 +2258,10 @@ $("signupForm").addEventListener("submit", async e => {
   const pass = $("suPass").value, role = $("suRole").value;
   if (role !== "parent" && role !== "student") return;
   msg.className = "msg err"; msg.textContent = "";
-  const tPick = role === "student" ? suTeachers.find(t => t.id === $("suTeacher").value) : null;
-  if (role === "student" && suTeachers.length && !tPick) { msg.textContent = "Багшаа сонгоно уу."; return; }
+  const tPick = suTeachers.find(t => t.id === $("suTeacher").value) || null;
+  if (suTeachers.length && !tPick) { msg.textContent = "Багшаа сонгоно уу."; return; }
+  const kidNm = $("suKid").value.trim();
+  if (role === "parent" && !kidNm) { msg.textContent = "Хүүхдийнхээ нэрийг бичнэ үү."; return; }
   btn.disabled = true; btn.textContent = "Илгээж байна...";
   signingUp = true;
   let created = false;
@@ -2259,7 +2269,8 @@ $("signupForm").addEventListener("submit", async e => {
     const cred = await createUserWithEmailAndPassword(auth, email, pass);
     created = true;
     const prof = { name, email, role: "pending", requested: role, createdAt: serverTimestamp() };
-    if (tPick) { prof.teacherId = tPick.id; prof.teacherName = tPick.name; }
+    if (tPick && role === "student") { prof.teacherId = tPick.id; prof.teacherName = tPick.name; }
+    if (role === "parent") { prof.kidName = kidNm.slice(0, 80); prof.kidReg = false; if (tPick) { prof.wantTeacherId = tPick.id; prof.wantTeacherName = tPick.name; } }
     await setDoc(doc(db, "users", cred.user.uid), prof);
     await signOut(auth);
     signingUp = false;
