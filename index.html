@@ -481,6 +481,18 @@
   .ptile.sel b::before { content: "✓ "; }
   .ptile b { font-size: 12px; max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #userList[data-f="student"] .urow:not([data-role="student"]):not([data-role="pending"]), #userList[data-f="parent"] .urow:not([data-role="parent"]):not([data-role="pending"]), #userList[data-f="teacher"] .urow:not([data-role="teacher"]):not([data-role="pending"]) { display: none; }
+  #userList { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  #userList > :not(.urow) { grid-column: 1 / -1; }
+  #userList .urow:not(.tile), #userList .urow.tile.open { grid-column: 1 / -1; }
+  .urow.tile { padding: 10px; border-radius: 14px; }
+  .urow.tile .top { flex-direction: column; align-items: center; text-align: center; }
+  .urow.tile .who2 { flex-direction: column; text-align: center; word-break: break-word; font-size: 13px; }
+  .urow.tile .top > span:last-child { font-size: 12px; }
+  .urow.tile .ubody { display: none; margin-top: 10px; }
+  .urow.tile.open .ubody { display: block; }
+  .urow.tile.open .top { flex-direction: row; justify-content: space-between; }
+  .urow.tile.open .who2 { flex-direction: row; text-align: left; }
+  .urow .ubody > * { margin-top: 6px; }
   .urow .who2 .avatar { width: 52px; height: 52px; font-size: 22px; border-radius: 50%; }
   .urow .who2 { display: flex; align-items: center; gap: 10px; }
   #userList[data-f="none"] .urow:not([data-role="pending"]), #memberPick[data-f="none"] .pgrp { display: none; }
@@ -4041,6 +4053,15 @@ async function loadUsers() {
           }
         });
         row.append(del);
+      }
+      if (u.role !== "pending") {
+        // Нугалсан картын хэлбэр: дээр дарж дэлгэрэнгүйг нээнэ / хаана
+        const body = el("div", "ubody");
+        [...row.children].filter(c => c !== top).forEach(c => body.append(c));
+        row.append(body);
+        row.classList.add("tile");
+        top.style.cursor = "pointer";
+        top.addEventListener("click", () => row.classList.toggle("open"));
       }
       list.appendChild(row);
     });
