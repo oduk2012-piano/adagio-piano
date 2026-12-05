@@ -5600,7 +5600,11 @@ $("addForm").addEventListener("submit", async e => {
     if (students) return students;
     const snap = await getDocs(collection(db, "users")); students = [];
     teachers = [];
-    snap.forEach(d => { const u = Object.assign({ id: d.id }, d.data()); if (u.role === "student") students.push(u); else if (u.role === "teacher") teachers.push(u); });
+    const parentsAll = [];
+    snap.forEach(d => { const u = Object.assign({ id: d.id }, d.data()); if (u.role === "student") students.push(u); else if (u.role === "teacher") teachers.push(u); else if (u.role === "parent") parentsAll.push(u); });
+    // Хүүхэд нь аппд холбогдоогүй, түр карт ч үүсээгүй эцэг эхийг хуваарьт сонгох боломжтой болгоно
+    const hasKid = {}; students.forEach(x => { if (x.parentId) hasKid[x.parentId] = true; });
+    parentsAll.filter(pr => !hasKid[pr.id] && !pr.kidReg).forEach(pr => students.push({ id: pr.id, role: "student", virtual: true, parentOnly: true, name: pr.kidName || ((pr.name || (pr.email || "").split("@")[0]) + "-ийн хүүхэд"), parentId: pr.id, teacherId: pr.wantTeacherId || "", teacherName: pr.wantTeacherName || "" }));
     teachers.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     if (role === "teacher") teachers = teachers.filter(t => t.id === uid);
     students.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
