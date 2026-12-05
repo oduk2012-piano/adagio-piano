@@ -1069,6 +1069,7 @@
       <button id="miContact" class="mi" type="button" style="display:none">✏ Холбоо барих мэдээлэл засах</button>
       <button id="miTeacher" class="mi" type="button" style="display:none">👩‍🏫 Багшийн мэдээлэл (данс, утас)</button>
       <button id="miAdd" class="mi" type="button" style="display:none">➕ Хэрэглэгч нэмэх</button>
+      <button id="miReq" class="mi" type="button" style="display:none">📨 Бүртгэлийн хүсэлтүүд</button>
       <button id="miUsers" class="mi" type="button" style="display:none">👥 Бүх хэрэглэгч, багшийн бүлэг</button>
       <button id="miInfo" class="mi" type="button">📝 Миний мэдээлэл</button>
       <button id="miSkin" class="mi" type="button">🎨 Өнгө сонгох</button>
@@ -4357,7 +4358,7 @@ $("addForm").addEventListener("submit", async e => {
     $("miLock").style.display = window.PublicKeyCredential ? "" : "none";
     $("miTeacher").style.display = $("parentPanel").style.display !== "none" ? "" : "none";
     const isAd = $("adminPanel").style.display !== "none";
-    $("miAdd").style.display = isAd ? "" : "none"; $("miUsers").style.display = isAd ? "" : "none";
+    $("miAdd").style.display = isAd ? "" : "none"; $("miUsers").style.display = isAd ? "" : "none"; $("miReq").style.display = isAd ? "" : "none";
     paintLockBtn();
     $("menuSheet").classList.add("open");
   });
@@ -4997,7 +4998,7 @@ $("addForm").addEventListener("submit", async e => {
     pend.forEach(u => {
       const it = el("div", "bi");
       it.append(el("b", null, u.name || u.email || "Шинэ хэрэглэгч"), el("span", null, (ROLE_LABEL[u.requested] || "") + " · зөвшөөрөл хүлээж байна"));
-      it.addEventListener("click", () => { $("bellSheet").classList.remove("open"); if (window.openAdminPanel) window.openAdminPanel("#userList"); });
+      it.addEventListener("click", () => { $("bellSheet").classList.remove("open"); if (window.openReqModal) window.openReqModal(); });
       pb.append(it);
     });
     const tb = $("bellContests"); tb.textContent = "";
@@ -5396,9 +5397,50 @@ $("addForm").addEventListener("submit", async e => {
       first = false;
       window.bellPending = list;
       if (window.updateBell) window.updateBell();
+      renderReq();
     }, err => console.error(err));
   };
-  window.stopPending = function () { if (unsub) { unsub(); unsub = null; } window.bellPending = []; };
+  window.stopPending = function () { if (unsub) { unsub(); unsub = null; } window.bellPending = []; renderReq(); };
+
+  // ---- Бүртгэлийн хүсэлтүүд: тусдаа цонх (хүсэлт байхгүй үед ч нээж шалгана) ----
+  const reqModal = document.createElement("div"); reqModal.className = "gmodal"; reqModal.id = "reqModal";
+  const reqCard = document.createElement("div"); reqCard.className = "card"; reqCard.style.width = "min(100%, 560px)"; reqCard.style.maxHeight = "86vh"; reqCard.style.overflowY = "auto";
+  const reqHead = el("div", "sheet-head"); reqHead.append(el("h2", null, "📨 Бүртгэлийн хүсэлтүүд"));
+  const reqClose = el("button", "ghost", "✕"); reqClose.type = "button"; reqHead.append(reqClose);
+  const reqBody = el("div", "list");
+  reqCard.append(reqHead, reqBody); reqModal.append(reqCard); document.body.append(reqModal);
+  reqClose.addEventListener("click", () => reqModal.classList.remove("open"));
+  reqModal.addEventListener("click", e => { if (e.target === reqModal) reqModal.classList.remove("open"); });
+  function renderReq() {
+    const list = window.bellPending || [];
+    const mi = $("miReq"); if (mi) mi.textContent = "📨 Бүртгэлийн хүсэлтүүд" + (list.length ? " (" + list.length + ")" : "");
+    reqBody.textContent = "";
+    if (!list.length) { reqBody.append(el("div", "none", "Шинэ хүсэлт алга ✔")); return; }
+    list.forEach(u => {
+      const row = el("div", "urow col");
+      const top = el("div", "top"); const who = el("span", "who2");
+      who.append(avatar(u, true), el("span", null, (u.name || "—") + " · " + (u.email || "")));
+      top.append(who); row.append(top);
+      row.append(el("small", null, "Хүсэлт: " + (ROLE_LABEL[u.requested] || "—") + (u.kidName ? " · Хүүхэд: " + u.kidName : "") + (u.teacherName ? " · Багш: " + u.teacherName : "") + (u.wantTeacherName ? " · Багш: " + u.wantTeacherName : "")));
+      const rs = el("select"); rs.append(new Option("Сурагч", "student"), new Option("Эцэг эх", "parent"), new Option("Багш", "teacher"));
+      rs.value = (u.requested === "parent" || u.requested === "student") ? u.requested : "student";
+      const ok = el("button", null, "✓ Зөвшөөрөх"); ok.type = "button";
+      ok.addEventListener("click", async () => {
+        ok.disabled = true;
+        try { await updateDoc(doc(db, "users", u.id), { role: rs.value }); try { refreshLists(); } catch (_) {} }
+        catch (err) { ok.disabled = false; alert("Зөвшөөрч чадсангүй."); console.error(err); }
+      });
+      const no = el("button", "ghost", "✕ Татгалзах"); no.type = "button";
+      no.addEventListener("click", async () => {
+        if (!confirm((u.name || u.email) + "-ийн хүсэлтийг татгалзах уу?")) return;
+        try { await deleteDoc(doc(db, "users", u.id)); } catch (err) { alert("Устгаж чадсангүй."); console.error(err); }
+      });
+      row.append(rs, ok, no); reqBody.append(row);
+    });
+  }
+  window.openReqModal = function () { $("menuSheet").classList.remove("open"); renderReq(); reqModal.classList.add("open"); };
+  $("miReq").addEventListener("click", window.openReqModal);
+  renderReq();
 })();
 
 // ================= 🏅 Амжилт, шагнал =================
