@@ -1433,7 +1433,7 @@
     <!-- Багш: хичээлийн бүртгэл -->
     <div id="lessonPanel" class="home card" style="display:none">
       <h2>Хичээлийн бүртгэл</h2>
-      <p class="sub">Сард 12 (эсвэл 24) хичээл. Хичээл бүр дээр дарж тэмдэглэнэ.</p>
+      <p class="sub">Сард 12 (эсвэл 20) хичээл. Хичээл бүр дээр дарж тэмдэглэнэ.</p>
       <div class="bar-top" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <label for="lessonStudent" style="margin:0">Сурагч</label>
         <select id="lessonStudent" style="width:auto;flex:1;min-width:160px"></select>
@@ -3114,7 +3114,7 @@ function monthWindow() {
 const keyOf = w => w.y + "-" + String(w.m).padStart(2, "0");
 
 function lessonWidget(box, student, editable, history) {
-  const N = Number(student.plan) === 24 ? 24 : 12;
+  const N = (Number(student.plan) >= 20 ? 20 : 12);
   if (history === undefined) history = editable;
   box.textContent = "";
   const win = monthWindow();
@@ -3138,17 +3138,17 @@ function lessonWidget(box, student, editable, history) {
     const pb = el("div", "planbox");
     pb.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;padding:8px;border:1px dashed #c9a24b;border-radius:10px";
     pb.append(el("b", null, "🎓 Сарын хичээл:"));
-    const ps = el("select"); ps.append(new Option("12 хичээл", "12"), new Option("24 хичээл (эрчимжүүлсэн)", "24"));
-    ps.value = String(Number(student.plan) === 24 ? 24 : 12);
+    const ps = el("select"); ps.append(new Option("12 хичээл", "12"), new Option("20 хичээл (эрчимжүүлсэн)", "20"));
+    ps.value = String((Number(student.plan) >= 20 ? 20 : 12));
     const pst = el("small", null, student.planReq === "pending" ? "⏳ Эцэг эхийн хариу хүлээж байна" : student.planReq === "no" ? "❌ Эцэг эх зөвшөөрөөгүй" : student.planReq === "ok" ? "✅ Эцэг эх зөвшөөрсөн" : "");
     ps.addEventListener("change", async () => {
       const v = Number(ps.value);
       try {
-        if (v === 24) {
+        if (v === 20) {
           const feeIn = prompt("20 хичээлийн төлбөр (₮):", String(student.planFee || 700000));
-          if (feeIn === null) { ps.value = String(Number(student.plan) === 24 ? 24 : 12); return; }
+          if (feeIn === null) { ps.value = String((Number(student.plan) >= 20 ? 20 : 12)); return; }
           const fee = Math.max(0, Number(String(feeIn).replace(/[^0-9]/g, "")) || 700000);
-          if (!student.parentId) { alert("Эцэг эх холбогдоогүй тул асуух боломжгүй."); ps.value = String(Number(student.plan) === 24 ? 24 : 12); return; }
+          if (!student.parentId) { alert("Эцэг эх холбогдоогүй тул асуух боломжгүй."); ps.value = String((Number(student.plan) >= 20 ? 20 : 12)); return; }
           pst.textContent = "Илгээж байна...";
           const me = auth.currentUser, tname = (myProfile && myProfile.name) || me.email || "";
           const nm = student.name || "Сурагч";
@@ -3160,14 +3160,14 @@ function lessonWidget(box, student, editable, history) {
           });
           await updateDoc(doc(db, "users", student.id), { planReq: "pending", planFee: fee });
           student.planReq = "pending"; student.planFee = fee;
-          ps.value = String(Number(student.plan) === 24 ? 24 : 12);
+          ps.value = String((Number(student.plan) >= 20 ? 20 : 12));
           pst.textContent = "⏳ Эцэг эхэд асуулт явлаа — хариу хүлээж байна";
         } else {
           await updateDoc(doc(db, "users", student.id), { plan: 12, planReq: "" });
           student.plan = 12; student.planReq = "";
           lessonWidget(box, student, editable, history);
         }
-      } catch (e) { console.error(e); pst.textContent = "Алдаа гарлаа."; ps.value = String(Number(student.plan) === 24 ? 24 : 12); }
+      } catch (e) { console.error(e); pst.textContent = "Алдаа гарлаа."; ps.value = String((Number(student.plan) >= 20 ? 20 : 12)); }
     });
     pb.append(ps, pst);
     w0 = pb;
@@ -3736,7 +3736,7 @@ function initNotices(user, role) {
         if (window._planApplied && window._planApplied[n.id]) return;
         (window._planApplied = window._planApplied || {})[n.id] = 1;
         try {
-          const upd = n.answer === "yes" ? { plan: 24, planReq: "ok" } : { planReq: "no" };
+          const upd = n.answer === "yes" ? { plan: 20, planReq: "ok" } : { planReq: "no" };
           await updateDoc(doc(db, "users", n.studentId), upd);
           await updateDoc(doc(db, "notices", n.id), { applied: true });
         } catch (e) { console.error(e); }
@@ -3778,7 +3778,7 @@ async function payDefault(student, n) {
   } catch (_) {}
   const tname = (myProfile && myProfile.name) || me.email;
   const nm = student.name || "Сурагч";
-  const N = Number(student.plan) === 24 ? 24 : 12;
+  const N = (Number(student.plan) >= 20 ? 20 : 12);
   return n === N
     ? nm + "-ийн пиано хичээлийн " + N + " орол орж дууссан байна. Та төлбөрийг " + tname + " багшид шилжүүлэх үү?" + bankTxt
     : nm + "-ийн " + n + "-р хичээл боллоо. Удахгүй " + N + " хичээл дуусна — сарын төлбөрөө " + tname + " багшид шилжүүлнэ үү." + bankTxt;
@@ -3797,7 +3797,7 @@ async function sendPayReminder(student, n, ym, custom) {
     } catch (_) {}
     const tname = (myProfile && myProfile.name) || me.email;
     const nm = student.name || "Сурагч";
-    const N = Number(student.plan) === 24 ? 24 : 12;
+    const N = (Number(student.plan) >= 20 ? 20 : 12);
     const text = (custom && custom.trim()) ? custom.trim().slice(0, 5000) : (n === N
       ? nm + "-ийн пиано хичээлийн " + N + " орол орж дууссан байна. Та төлбөрийг " + tname + " багшид шилжүүлэх үү?" + bankTxt
       : nm + "-ийн " + n + "-р хичээл боллоо. Удахгүй " + N + " хичээл дуусна — сарын төлбөрөө " + tname + " багшид шилжүүлнэ үү." + bankTxt).slice(0, 5000);
@@ -4009,8 +4009,8 @@ async function loadUsers() {
         tWrap.append(tSel);
         pWrap.append(pSel);
         const plWrap = el("div"); plWrap.append(el("label", null, "Сарын хичээлийн тоо"));
-        const plSel = el("select"); plSel.append(new Option("12 хичээл", "12"), new Option("24 хичээл", "24"));
-        plSel.value = String(Number(u.plan) === 24 ? 24 : 12);
+        const plSel = el("select"); plSel.append(new Option("12 хичээл", "12"), new Option("20 хичээл", "20"));
+        plSel.value = String((Number(u.plan) >= 20 ? 20 : 12));
         plSel.addEventListener("change", async () => {
           st.className = "st"; st.textContent = "Хадгалж байна...";
           try { await updateDoc(doc(db, "users", u.id), { plan: Number(plSel.value) }); u.plan = Number(plSel.value); st.textContent = "Хадгалагдлаа"; }
@@ -5876,7 +5876,7 @@ $("addForm").addEventListener("submit", async e => {
     }));
     box.textContent = "";
     items.forEach(({ r, k, st, ldoc }) => {
-      const N = Number(st.plan) === 24 ? 24 : 12;
+      const N = (Number(st.plan) >= 20 ? 20 : 12);
       const idxs = Object.keys(ldoc.info).filter(i => ldoc.info[i] && ldoc.info[i].date === today && ldoc.marks[i]).map(Number).sort((a, b) => a - b);
       const cur = idxs[k - 1] ? ldoc.marks[idxs[k - 1]] : "";
       const it = el("div", "hwi");
