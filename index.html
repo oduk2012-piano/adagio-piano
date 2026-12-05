@@ -3415,7 +3415,7 @@ async function initLessonPanel(uid) {
     rows = rows.filter(r => r.teacherId === uid);
     rows.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     if (!rows.length) { box.textContent = "Сурагч алга."; return; }
-    rows.forEach(r => sel.append(new Option((r.name || r.email) + (r.teacherId === uid ? " ★" : ""), r.id)));
+    rows.forEach(r => sel.append(new Option((r.name || r.email) + (r.virtual ? " 👪" : "") + (r.teacherId === uid ? " ★" : ""), r.id)));
     const show = () => {
       const r = rows.find(x => x.id === sel.value);
       lessonWidget(box, r, true);
@@ -3834,6 +3834,12 @@ async function loadParentHome(uid) {
     const rows = [];
     snap.forEach(d => rows.push(Object.assign({ id: d.id }, d.data())));
     rows.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    if (!rows.some(r => r.virtual) && myProfile && myProfile.kidName && !myProfile.kidReg && !rows.length) {
+      try {
+        await setDoc(doc(db, "users", "kid_" + uid), { role: "student", virtual: true, name: myProfile.kidName, parentId: uid, teacherId: myProfile.wantTeacherId || "", teacherName: myProfile.wantTeacherName || "", plan: 12, infoOk: true, createdAt: serverTimestamp() });
+        rows.push({ id: "kid_" + uid, role: "student", virtual: true, name: myProfile.kidName, parentId: uid, teacherId: myProfile.wantTeacherId || "", teacherName: myProfile.wantTeacherName || "", plan: 12 });
+      } catch (e) { console.error(e); }
+    }
     sub.textContent = rows.length ? "Бүртгэлтэй хүүхэд: " + rows.length : "";
     list.textContent = "";
     const banks = await loadBankMap();
@@ -3920,9 +3926,10 @@ async function loadUsers() {
       const row = el("div", "urow col"); row.dataset.role = u.role || "";
       const top = el("div", "top");
       const who = el("span", "who2");
-      who.append(avatar(u, true), el("span", null, (u.name || "—") + " · " + (u.email || "")));
+      who.append(avatar(u, true), el("span", null, (u.name || "—") + (u.virtual ? " 👪" : " · " + (u.email || ""))));
       top.append(who, el("span", null, u.role === "pending" ? "⏳ хүлээгдэж байна" : (ROLE_LABEL[u.role] || u.role || "")));
       row.append(top);
+      if (u.virtual) row.append(el("small", null, "👪 Эцэг эх нэмсэн хүүхэд (аппд өөрийн бүртгэлгүй). Багш ирцийг нь тэмдэглэнэ."));
       if (u.role !== "pending") {
         const ib = el("button", "ghost", u.infoOk ? "ℹ Мэдээлэл (бөглөсөн)" : "ℹ Мэдээлэл (бөглөөгүй)"); ib.type = "button";
         ib.addEventListener("click", () => window.openInfo(u));
@@ -5595,7 +5602,7 @@ $("addForm").addEventListener("submit", async e => {
     if (role === "teacher") students = students.filter(u => u.teacherId === uid);
     return students;
   }
-  function fillSel(sel, list, cur) { sel.textContent = ""; list.forEach(u => sel.append(new Option(u.name || u.email, u.id))); if (cur) sel.value = cur; }
+  function fillSel(sel, list, cur) { sel.textContent = ""; list.forEach(u => sel.append(new Option((u.name || u.email) + (u.virtual ? " 👪 (эцэг эх нэмсэн)" : ""), u.id))); if (cur) sel.value = cur; }
   const mine = col => role === "admin" ? collection(db, col) : role === "teacher" ? query(collection(db, col), where("teacherId", "==", uid)) : role === "parent" ? query(collection(db, col), where("parentId", "==", uid)) : query(collection(db, col), where("studentId", "==", uid));
   const today = () => new Date().toISOString().slice(0, 10);
 
