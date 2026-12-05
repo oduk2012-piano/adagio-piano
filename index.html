@@ -3836,7 +3836,7 @@ async function loadParentHome(uid) {
     rows.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     if (!rows.some(r => r.virtual) && myProfile && myProfile.kidName && !myProfile.kidReg && !rows.length) {
       try {
-        await setDoc(doc(db, "users", "kid_" + uid), { role: "student", virtual: true, name: myProfile.kidName, parentId: uid, teacherId: myProfile.wantTeacherId || "", teacherName: myProfile.wantTeacherName || "", plan: 12, infoOk: true, createdAt: serverTimestamp() });
+        await setDoc(doc(db, "users", "kid_" + uid), { role: "student", virtual: true, name: myProfile.kidName, parentId: uid, teacherId: myProfile.wantTeacherId || "", teacherName: myProfile.wantTeacherName || "", plan: 12, infoOk: true, createdAt: serverTimestamp(), phone: myProfile.phone || "", contactEmail: myProfile.contactEmail || "", fb: myProfile.fb || "", father: "Эцэг эх: " + (myProfile.name || "") });
         rows.push({ id: "kid_" + uid, role: "student", virtual: true, name: myProfile.kidName, parentId: uid, teacherId: myProfile.wantTeacherId || "", teacherName: myProfile.wantTeacherName || "", plan: 12 });
       } catch (e) { console.error(e); }
     }
@@ -5253,8 +5253,9 @@ $("addForm").addEventListener("submit", async e => {
           else if (d.kidName) {
             const tid = d.wantTeacherId || target.wantTeacherId || "", tnm = d.wantTeacherName || target.wantTeacherName || "";
             const ex = await getDoc(kidRef);
-            if (ex.exists()) await updateDoc(kidRef, { name: d.kidName, teacherId: tid, teacherName: tnm });
-            else await setDoc(kidRef, { role: "student", virtual: true, name: d.kidName, parentId: target.id, teacherId: tid, teacherName: tnm, plan: 12, infoOk: true, createdAt: serverTimestamp() });
+            const ct = { phone: d.phone || "", contactEmail: d.contactEmail || "", fb: d.fb || "", father: "Эцэг эх: " + (d.name || "") };
+            if (ex.exists()) await updateDoc(kidRef, Object.assign({ name: d.kidName, teacherId: tid, teacherName: tnm }, ct));
+            else await setDoc(kidRef, Object.assign({ role: "student", virtual: true, name: d.kidName, parentId: target.id, teacherId: tid, teacherName: tnm, plan: 12, infoOk: true, createdAt: serverTimestamp() }, ct));
           }
         } catch (e) { console.error(e); }
       }
