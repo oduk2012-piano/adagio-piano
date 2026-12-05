@@ -3834,11 +3834,15 @@ async function loadParentHome(uid) {
     const rows = [];
     snap.forEach(d => rows.push(Object.assign({ id: d.id }, d.data())));
     rows.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-    if (!rows.some(r => r.virtual) && myProfile && myProfile.kidName && !myProfile.kidReg && !rows.length) {
-      try {
-        await setDoc(doc(db, "users", "kid_" + uid), { role: "student", virtual: true, name: myProfile.kidName, parentId: uid, teacherId: myProfile.wantTeacherId || "", teacherName: myProfile.wantTeacherName || "", plan: 12, infoOk: true, createdAt: serverTimestamp(), phone: myProfile.phone || "", contactEmail: myProfile.contactEmail || "", fb: myProfile.fb || "", father: "Эцэг эх: " + (myProfile.name || "") });
-        rows.push({ id: "kid_" + uid, role: "student", virtual: true, name: myProfile.kidName, parentId: uid, teacherId: myProfile.wantTeacherId || "", teacherName: myProfile.wantTeacherName || "", plan: 12 });
-      } catch (e) { console.error(e); }
+    // Хүүхэд аппд холбогдоогүй бол багшид харагдах түр карт автоматаар үүсгэнэ; жинхэнэ хүүхэд холбогдвол түр картыг устгана
+    const real = rows.filter(r => !r.virtual);
+    if (real.length && rows.some(r => r.virtual)) {
+      try { await deleteDoc(doc(db, "users", "kid_" + uid)); } catch (e) { console.error(e); }
+      for (let i = rows.length - 1; i >= 0; i--) if (rows[i].virtual) rows.splice(i, 1);
+    } else if (!rows.length && myProfile && !myProfile.kidReg) {
+      const kn = myProfile.kidName || ((myProfile.name || (myProfile.email || "").split("@")[0] || "Эцэг эх") + "-ийн хүүхэд");
+      const kd = { role: "student", virtual: true, name: kn, parentId: uid, teacherId: myProfile.wantTeacherId || "", teacherName: myProfile.wantTeacherName || "", plan: 12, infoOk: true, phone: myProfile.phone || "", contactEmail: myProfile.contactEmail || "", fb: myProfile.fb || "", father: "Эцэг эх: " + (myProfile.name || "") };
+      try { await setDoc(doc(db, "users", "kid_" + uid), Object.assign({ createdAt: serverTimestamp() }, kd)); rows.push(Object.assign({ id: "kid_" + uid }, kd)); } catch (e) { console.error(e); }
     }
     sub.textContent = rows.length ? "Бүртгэлтэй хүүхэд: " + rows.length : "";
     list.textContent = "";
