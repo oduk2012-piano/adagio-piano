@@ -1430,6 +1430,10 @@
     <div id="noRole" class="card" style="display:none">
       <h2>Эрх тохируулагдаагүй</h2>
       <p id="noRoleTxt" style="margin:0;text-align:center">Таны бүртгэл админаас эрх авах хүртэл хүлээнэ үү.</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0">
+        <button id="noRoleBack" class="ghost" type="button">← Буцах (гарах)</button>
+        <button id="noRoleRefresh" type="button">🔄 Шалгах</button>
+      </div>
       <div class="contact"><span class="ctl">Асуух зүйл байвал холбогдоорой</span>
         <div class="ctrow">
           <a id="nPhone" class="cbtn cph" href="tel:77742040" aria-label="Утас"><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.6a1 1 0 01-.25 1z"/></svg></a>
@@ -2361,6 +2365,15 @@ onAuthStateChanged(auth, async user => {
   $("whoRole").textContent = ROLE_LABEL[role] || "—";
   $("whoRole").style.display = role ? "" : "none";
   $("noRole").style.display = role ? "none" : "";
+  if (!window._noRoleWired) {
+    window._noRoleWired = true;
+    $("noRoleBack").addEventListener("click", () => signOut(auth));
+    $("noRoleRefresh").addEventListener("click", () => location.reload());
+  }
+  if (pending && user && !window._pendSub) {
+    window._pendSub = onSnapshot(doc(db, "users", user.uid), sn => { if (sn.exists() && sn.data().role && sn.data().role !== "pending") location.reload(); }, () => {});
+  }
+  if (!pending && window._pendSub) { try { window._pendSub(); } catch (_) {} window._pendSub = null; }
   document.body.classList.toggle("norole", !role);
   $("tabbar").style.display = role ? "flex" : "none";
   $("adminPanel").style.display = role === "admin" ? "" : "none";
@@ -4358,7 +4371,7 @@ $("addForm").addEventListener("submit", async e => {
     $("miLock").style.display = window.PublicKeyCredential ? "" : "none";
     $("miTeacher").style.display = $("parentPanel").style.display !== "none" ? "" : "none";
     const isAd = $("adminPanel").style.display !== "none";
-    $("miAdd").style.display = isAd ? "" : "none"; $("miUsers").style.display = isAd ? "" : "none"; $("miReq").style.display = isAd ? "" : "none";
+    $("miAdd").style.display = isAd ? "" : "none"; $("miUsers").style.display = isAd ? "" : "none"; $("miReq").style.display = (isAd || $("teacherPanel").style.display !== "none") ? "" : "none";
     paintLockBtn();
     $("menuSheet").classList.add("open");
   });
@@ -5419,14 +5432,13 @@ $("addForm").addEventListener("submit", async e => {
 (function () {
   let unsub = null, first = true;
   window.bellPending = [];
+  let reqRole = "";
   window.watchPending = function (role) {
     if (unsub) { unsub(); unsub = null; }
-    window.bellPending = []; first = true;
-    $("bellPendingWrap").style.display = role === "admin" ? "" : "none";
-    if (role !== "admin") return;
-    unsub = onSnapshot(query(collection(db, "users"), where("role", "==", "pending")), snap => {
-      const list = [];
-      snap.forEach(d => list.push(Object.assign({ id: d.id }, d.data())));
+    window.bellPending = []; first = true; reqRole = role || "";
+    $("bellPendingWrap").style.display = (role === "admin" || role === "teacher") ? "" : "none";
+    if (role !== "admin" && role !== "teacher") return;
+    const apply = (list) => {
       if (!first) {
         const old = new Set((window.bellPending || []).map(x => x.id));
         const fresh = list.filter(x => !old.has(x.id));
@@ -5436,7 +5448,19 @@ $("addForm").addEventListener("submit", async e => {
       window.bellPending = list;
       if (window.updateBell) window.updateBell();
       renderReq();
-    }, err => console.error(err));
+    };
+    if (role === "admin") {
+      unsub = onSnapshot(query(collection(db, "users"), where("role", "==", "pending")), snap => {
+        const list = []; snap.forEach(d => list.push(Object.assign({ id: d.id }, d.data()))); apply(list);
+      }, err => console.error(err));
+    } else {
+      // Багш: өөрийг нь сонгосон (сурагч → teacherId, эцэг эх → wantTeacherId) хүсэлтүүд
+      const uid2 = auth.currentUser && auth.currentUser.uid; let a1 = [], a2 = [];
+      const merge = () => { const m = {}; a1.concat(a2).forEach(x => { m[x.id] = x; }); apply(Object.values(m)); };
+      const u1 = onSnapshot(query(collection(db, "users"), where("role", "==", "pending"), where("teacherId", "==", uid2)), snap => { a1 = []; snap.forEach(d => a1.push(Object.assign({ id: d.id }, d.data()))); merge(); }, err => console.error(err));
+      const u2 = onSnapshot(query(collection(db, "users"), where("role", "==", "pending"), where("wantTeacherId", "==", uid2)), snap => { a2 = []; snap.forEach(d => a2.push(Object.assign({ id: d.id }, d.data()))); merge(); }, err => console.error(err));
+      unsub = () => { u1(); u2(); };
+    }
   };
   window.stopPending = function () { if (unsub) { unsub(); unsub = null; } window.bellPending = []; renderReq(); };
 
@@ -5460,8 +5484,9 @@ $("addForm").addEventListener("submit", async e => {
       who.append(avatar(u, true), el("span", null, (u.name || "—") + " · " + (u.email || "")));
       top.append(who); row.append(top);
       row.append(el("small", null, "Хүсэлт: " + (ROLE_LABEL[u.requested] || "—") + (u.kidName ? " · Хүүхэд: " + u.kidName : "") + (u.teacherName ? " · Багш: " + u.teacherName : "") + (u.wantTeacherName ? " · Багш: " + u.wantTeacherName : "")));
-      const rs = el("select"); rs.append(new Option("Сурагч", "student"), new Option("Эцэг эх", "parent"), new Option("Багш", "teacher"));
-      rs.value = (u.requested === "parent" || u.requested === "student") ? u.requested : "student";
+      const rs = el("select");
+      if (reqRole === "teacher") { const rq = u.requested === "parent" ? "parent" : "student"; rs.append(new Option(rq === "parent" ? "Эцэг эх" : "Сурагч", rq)); rs.value = rq; }
+      else { rs.append(new Option("Сурагч", "student"), new Option("Эцэг эх", "parent"), new Option("Багш", "teacher")); rs.value = (u.requested === "parent" || u.requested === "student") ? u.requested : "student"; }
       const ok = el("button", null, "✓ Зөвшөөрөх"); ok.type = "button";
       ok.addEventListener("click", async () => {
         ok.disabled = true;
@@ -5473,7 +5498,7 @@ $("addForm").addEventListener("submit", async e => {
         if (!confirm((u.name || u.email) + "-ийн хүсэлтийг татгалзах уу?")) return;
         try { await deleteDoc(doc(db, "users", u.id)); } catch (err) { alert("Устгаж чадсангүй."); console.error(err); }
       });
-      row.append(rs, ok, no); reqBody.append(row);
+      row.append(rs, ok); if (reqRole !== "teacher") row.append(no); reqBody.append(row);
     });
   }
   window.openReqModal = function () { $("menuSheet").classList.remove("open"); renderReq(); reqModal.classList.add("open"); };
