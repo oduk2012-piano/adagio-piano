@@ -4855,7 +4855,7 @@ $("addForm").addEventListener("submit", async e => {
     if (!title) return;
     $("ctSave").disabled = true; fm.textContent = "Хадгалж байна...";
     try {
-      const data = { cat: $("ctCat").value, title: title.slice(0, 80), date: $("ctDate").value.trim().slice(0, 40), place: $("ctPlace").value.trim().slice(0, 80), info: $("ctInfo").value.trim().slice(0, 30000) };
+      const data = { cat: $("ctCat").value, title: title.slice(0, 80), date: ($("ctDate").value.trim() || (editing ? ctOld : "")).slice(0, 40), place: $("ctPlace").value.trim().slice(0, 80), info: $("ctInfo").value.trim().slice(0, 30000) };
       const f = $("ctFile").files && $("ctFile").files[0];
       if (f) {
         let img = await photoToDataUrl(f, 800);
@@ -4871,6 +4871,7 @@ $("addForm").addEventListener("submit", async e => {
   });
   $("ctModal").addEventListener("click", e => { if (e.target === $("ctModal")) $("ctModal").classList.remove("open"); });
   // Тэмцээн хүртэлх хоног: нүүр хуудсан дээр үлдсэн хоногийг буцаан тоолно, өдөр нь өнгөрвөл автоматаар алга болно
+  let ctOld = "";
   function daysLeft(c) {
     const mt = /(\d{4})\D+(\d{1,2})(?:\D+(\d{1,2}))?/.exec(c.date || ""); if (!mt) return null;
     const now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
@@ -4917,7 +4918,7 @@ $("addForm").addEventListener("submit", async e => {
   }
   function startEdit(c) {
     editing = c.id; $("ctForm").reset(); $("ctFormTitle").textContent = "✏ Тэмцээн засах";
-    $("ctCat").value = c.cat; $("ctTitle").value = c.title || ""; $("ctDate").value = c.date || ""; $("ctPlace").value = c.place || ""; $("ctInfo").value = c.info || "";
+    $("ctCat").value = c.cat; $("ctTitle").value = c.title || ""; ctOld = c.date || ""; { const r = /(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(ctOld); $("ctDate").value = r ? r[1] + "-" + String(r[2]).padStart(2, "0") + "-" + String(r[3]).padStart(2, "0") : ""; } $("ctPlace").value = c.place || ""; $("ctInfo").value = c.info || "";
     $("ctPrev").style.display = c.img ? "" : "none"; if (c.img) $("ctPrev").src = c.img;
     $("ctDelWrap").style.display = c.img ? "" : "none";
     $("ctFormMsg").textContent = ""; $("ctFormModal").classList.add("open");
