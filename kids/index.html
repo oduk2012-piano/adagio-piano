@@ -1,1 +1,179 @@
+<!doctype html>
+<html lang="mn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#16a085"><link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Тоо бодоё</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--g:#16a085;--gd:#0e7a65;--y:#ffc93c;--o:#ff8a3d;--b:#3d8bff;--p:#7c5cff;--r:#ff5c7a;--bg:#eefaf6;--ink:#1d3b34}
+body{margin:0;font-family:ui-rounded,"Nunito","Segoe UI",system-ui,sans-serif;background:linear-gradient(#eefaf6,#fff6e5);color:var(--ink);min-height:100vh;touch-action:manipulation}
+#app{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.top h1{font-size:22px;margin:0;flex:1}
+.pill{background:#fff;border-radius:99px;padding:6px 12px;font-weight:800;box-shadow:0 2px 0 #d5e8e2}
+.back{border:0;background:#fff;border-radius:50%;width:40px;height:40px;font-size:20px;box-shadow:0 2px 0 #d5e8e2}
+.hero{background:linear-gradient(135deg,#16a085,#3d8bff);color:#fff;border-radius:22px;padding:16px;display:flex;gap:12px;align-items:center;font-weight:800;font-size:18px}
+.hero .m{font-size:46px}
+.seg{display:flex;background:#fff;border-radius:99px;padding:4px;margin:12px 0;box-shadow:0 2px 0 #d5e8e2}
+.seg button{flex:1;border:0;background:none;padding:10px 4px;border-radius:99px;font:inherit;font-weight:800;font-size:14px;color:var(--gd)}
+.seg button.on{background:var(--g);color:#fff}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{border:0;background:#fff;border-radius:20px;padding:14px 8px;font:inherit;text-align:center;box-shadow:0 4px 0 #d5e8e2}
+.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #d5e8e2}
+.tile .e{font-size:40px;display:block}.tile b{display:block;font-size:17px;margin-top:2px}.tile small{color:#58786f}
+.tile .bst{font-size:12px;color:var(--o);font-weight:800}
+.week{display:flex;justify-content:space-between;background:#fff;border-radius:16px;padding:10px;margin-top:14px;font-size:12px;text-align:center}
+.week i{display:block;width:26px;height:26px;border-radius:50%;border:2px solid #cfe5de;margin:3px auto 0;font-style:normal;line-height:22px}
+.week i.d{background:var(--g);border-color:var(--g);color:#fff}
+.card{background:#fff;border-radius:22px;padding:16px;box-shadow:0 4px 0 #d5e8e2;margin-bottom:12px;text-align:center}
+.bar{height:10px;background:#d9ece6;border-radius:9px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;background:var(--g);transition:width .3s}
+.q{font-size:20px;font-weight:800;margin:6px 0 10px}
+.eq{font-size:44px;font-weight:900;letter-spacing:1px}
+.pics{display:flex;flex-direction:column;gap:4px;align-items:center;font-size:30px;line-height:1.15}
+.pics .row{display:flex;gap:3px}
+.pics .x{position:relative;opacity:.35}.pics .x:after{content:"✖";position:absolute;inset:0;color:#e11;font-size:26px;opacity:1;text-align:center}
+.grp{display:inline-block;margin:4px 8px;padding:6px 8px;border-radius:14px;background:#f1faf7;vertical-align:middle}
+.op{font-size:36px;font-weight:900;vertical-align:middle;margin:0 2px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{border:0;border-radius:18px;padding:16px 0;font:inherit;font-size:30px;font-weight:900;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.opt:active{transform:translateY(3px)}
+.opt:nth-child(1){background:var(--b)}.opt:nth-child(2){background:var(--o)}.opt:nth-child(3){background:var(--p)}.opt:nth-child(4){background:var(--r)}
+.opt.ok{background:#22b455!important;animation:pop .4s}.opt.no{background:#999!important;opacity:.6}
+@keyframes pop{50%{transform:scale(1.1)}}
+.train{display:flex;gap:5px;justify-content:center;margin:22px 0 8px}
+.wag{width:46px;height:46px;border-radius:12px;background:var(--y);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;position:relative;box-shadow:0 3px 0 #d9a500}
+.wag.miss{background:#fff;border:3px dashed var(--g);color:var(--g)}
+.wag.fill{background:#22b455;color:#fff;box-shadow:0 3px 0 #178a3f}
+.wag small{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--gd);white-space:nowrap}
+.btn{border:0;border-radius:99px;padding:13px 24px;font:inherit;font-size:18px;font-weight:900;color:#fff;background:var(--g);box-shadow:0 4px 0 var(--gd);margin:4px}
+.btn.alt{background:#fff;color:var(--gd);box-shadow:0 4px 0 #d5e8e2}
+.expl{background:#fff8e1;border:2px dashed var(--y);border-radius:18px;padding:12px;margin-bottom:12px;text-align:center}
+.expl b{color:var(--o)}
+.big{font-size:26px;font-weight:900}.stars{font-size:48px;margin:6px 0}
+.fb{min-height:26px;font-weight:900;font-size:20px;text-align:center;margin:4px 0 8px}
+.cf{position:fixed;top:-20px;font-size:26px;pointer-events:none;animation:fall 1.6s linear forwards;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.foot{text-align:center;color:#6b8a82;font-size:12px;margin-top:16px}
+</style></head><body><div id="app"></div>
+<script>
+const KEY="adagioMath.v1";
+function def(){return{lvl:1,stars:0,days:{},best:{}}}
+let S;try{S=Object.assign(def(),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){S=def()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=document.getElementById("app");
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[R(0,a.length-1)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+function h(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function btn(t,c,f){const b=h("button",c,t);b.type="button";b.onclick=f;return b}
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+let actx;function beep(f,d,t){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}}
+const good=()=>{beep(660,.12);setTimeout(()=>beep(880,.18),110)},bad=()=>beep(180,.25,"triangle");
+function confetti(){for(let i=0;i<22;i++){const c=h("div","cf",pick(["⭐","🎉","✨","🟡","💚"]));c.style.left=R(0,95)+"vw";c.style.animationDelay=(Math.random()*.5)+"s";document.body.append(c);setTimeout(()=>c.remove(),2400)}}
+function setView(...n){$.replaceChildren(...n)}
+function header(t,back){const d=h("div","top");if(back)d.append(btn("←","back",home));d.append(h("h1",null,t));d.append(h("div","pill","⭐ "+S.stars));return d}
 
+/* ---------- visual helpers ---------- */
+const EM=["🍎","🐱","⭐","🍓","🐟","🚗","🌸","🐥","🎈","🍪"];
+function pics(n,emo,crossed){ // rows of 5
+  const box=h("div","pics");let left=n,i=0;
+  while(left>0){const r=h("div","row");for(let k=0;k<Math.min(5,left);k++){const s=h("span",i<(crossed||0)?"":"",emo);if(i>=n-(crossed||0)&&crossed)s.className="x";r.append(s);i++}left-=5;box.append(r)}
+  return box}
+function grp(n,emo,crossed){const g=h("span","grp");g.append(pics(n,emo,crossed));return g}
+function grid(rows,cols,emo){const b=h("div","pics");for(let r=0;r<rows;r++){const d=h("div","row");for(let c=0;c<cols;c++)d.append(h("span",null,emo));b.append(d)}b.style.fontSize=(rows*cols>40?18:rows*cols>20?22:28)+"px";return b}
+function opts(ans,lvl){const s=new Set([ans]),c=shuf([ans+1,ans-1,ans+2,ans-2,ans+10,ans-10,ans+3,ans*2]);for(const x of c){if(s.size>=4)break;if(x>=0&&x!==ans)s.add(x)}let k=ans+4;while(s.size<4)s.add(k++);return shuf([...s])}
+
+/* ---------- question generators: {prompt, ans, opts, expl} ---------- */
+const G={
+count(L){const n=L==1?R(1,10):L==2?R(6,20):R(12,35),e=pick(EM);
+  const p=h("div");p.append(h("div","q","Хэд байна вэ?"),pics(n,e));
+  const x=h("div");x.append("Нэг нэгээр тоолъё: ",h("b",null,"1, 2, 3 … "+n),". Таван таваар нь мөр болгосон.");
+  return{prompt:p,ans:n,opts:opts(n),expl:x}},
+add(L){let a,b;if(L==1){a=R(1,8);b=R(1,10-a)}else if(L==2){a=R(3,12);b=R(3,20-a)}else{a=R(12,60);b=R(11,99-a)}
+  const e=pick(EM),p=h("div");p.append(h("div","q","Нийлбэрийг ол"));
+  if(L<3){p.append(grp(a,e),h("span","op","+"),grp(b,e),h("div","eq",a+" + "+b+" = ?"))}else p.append(h("div","eq",a+" + "+b+" = ?"));
+  const x=h("div");if(L<3)x.append("Бүгдийг нийлүүлж тоолъё: ",h("b",null,a+" + "+b+" = "+(a+b)));else{const t=Math.floor(b/10)*10;x.append("Эхлээд аравтыг нэм: "+a+" + "+t+" = "+(a+t)+", дараа нь нэгжийг: "+(a+t)+" + "+(b-t)+" = ",h("b",null,a+b))}
+  return{prompt:p,ans:a+b,opts:opts(a+b),expl:x}},
+sub(L){let a,b;if(L==1){a=R(2,10);b=R(1,a-1)}else if(L==2){a=R(8,20);b=R(2,a-1)}else{a=R(30,99);b=R(11,a-1)}
+  const e=pick(EM),p=h("div");p.append(h("div","q","Ялгаврыг ол"));
+  if(L<3)p.append(grp(a,e,b),h("div","eq",a+" − "+b+" = ?"),h("div",null,"(✖ тэмдэгтэй нь авагдана)"));else p.append(h("div","eq",a+" − "+b+" = ?"));
+  const x=h("div");if(L<3)x.append(a+" байсан, "+b+" нь авагдлаа. Үлдсэн нь: ",h("b",null,a-b));else{const t=Math.floor(b/10)*10;x.append("Эхлээд аравтыг хас: "+a+" − "+t+" = "+(a-t)+", дараа нь нэгжийг: "+(a-t)+" − "+(b-t)+" = ",h("b",null,a-b))}
+  return{prompt:p,ans:a-b,opts:opts(a-b),expl:x}},
+mul(L){const div=L>1&&Math.random()<.4;let a,b;
+  if(L==1){a=pick([2,3,5]);b=R(1,5)}else if(L==2){a=R(2,6);b=R(2,6)}else{a=R(3,9);b=R(3,12)}
+  const c=a*b,e=pick(EM),p=h("div"),x=h("div");
+  if(!div){p.append(h("div","q","Үржвэрийг ол"));if(c<=36)p.append(grid(a,b,e));p.append(h("div","eq",a+" × "+b+" = ?"));
+    x.append(a+" мөр, мөр бүрд "+b+" ширхэг: ",h("b",null,a+" × "+b+" = "+c))}
+  else{p.append(h("div","q","Хувааж ол"),h("div","eq",c+" ÷ "+a+" = ?"));x.append(c+"-г "+a+" тэнцүү хэсэгт хуваавал хэсэг бүрд ",h("b",null,b),". Учир нь "+a+" × "+b+" = "+c+".");if(c<=36)x.append(grid(a,b,e))}
+  const ans=div?b:c;return{prompt:p,ans,opts:opts(ans),expl:x}},
+seq(L){let st,len=6;const down=L==3&&Math.random()<.5;
+  st=L==1?pick([1,2]):L==2?pick([2,3,5,10]):pick([3,4,6,7,9]);
+  let start=L==1?R(1,8):L==2?R(0,20):R(5,60);if(down)start+=st*len;
+  const d=down?-st:st,arr=[];for(let i=0;i<len;i++)arr.push(start+d*i);
+  const m=R(1,len-2),ans=arr[m];
+  const p=h("div");p.append(h("div","q","Дутуу вагонд ямар тоо орох вэ?"));
+  const tr=h("div","train");arr.forEach((v,i)=>{const w=h("div","wag"+(i==m?" miss":""),i==m?"?":v);tr.append(w)});p.append(tr);
+  const x=h("div");x.append("Тоо бүр "+(down?"":"+")+d+"-аар өөрчлөгдөж байна. ");
+  const tr2=h("div","train");arr.forEach((v,i)=>{const w=h("div","wag"+(i==m?" fill":""),v);if(i>0)w.append(h("small",null,(d>0?"+":"")+d));tr2.append(w)});x.append(tr2);
+  return{prompt:p,ans,opts:opts(ans),expl:x}},
+cmp(L){let A,B,la,lb,pa=null,pb=null;const e=pick(EM);
+  if(L==1){la=R(1,10);lb=Math.random()<.2?la:R(1,10);A=la;B=lb;pa=grp(la,e);pb=grp(lb,e)}
+  else if(L==2){const x=R(2,9),y=R(1,9);A=x+y;la=x+" + "+y;B=Math.random()<.25?A:R(4,20);lb=B}
+  else{const x=R(10,50),y=R(5,40);A=x+y;la=x+" + "+y;const u=R(10,40),v=R(5,40);B=Math.random()<.2?A:u+v;lb=B==A?(A-u>0?(u+" + "+(A-u)):A):u+" + "+v}
+  const ans=A>B?">":A<B?"<":"=";
+  const p=h("div");p.append(h("div","q","Аль нь их вэ? Тэмдэг сонго"));
+  const row=h("div");if(pa)row.append(pa);else row.append(h("span","eq",la));row.append(h("span","op"," ? "));if(pb)row.append(pb);else row.append(h("span","eq",lb));p.append(row);
+  const x=h("div");x.append(la+" → "+A+",  "+lb+" → "+B+". Тиймээс ",h("b",null,A+" "+ans+" "+B));
+  return{prompt:p,ans,opts:["<","=",">"].concat([]),expl:x,three:true}}
+};
+const MODES=[["count","🔢","Тоолъё","Хэд байна?"],["add","➕","Нэмэх","Зурагтай"],["sub","➖","Хасах","Зурагтай"],["mul","✖️","Үржих, хуваах","Хүрд"],["seq","🚂","Дараалал","Дутуу тоо"],["cmp","⚖️","Харьцуул","< = >"]];
+
+/* ---------- home ---------- */
+function mark(c){const t=today(),d=S.days[t]||(S.days[t]={q:0});d.q+=c;save()}
+function home(){
+  const hero=h("div","hero");const hr=new Date().getHours();
+  hero.append(h("div","m","🧮"),h("div",null,(hr<12?"Өглөөний мэнд! ":"Сайн уу! ")+"Өнөөдөр хамт тоо бодоё!"));
+  const seg=h("div","seg");[["1","1–2-р анги"],["2","3-р анги"],["3","4–5-р анги"]].forEach(([v,t])=>{const b=btn(t,S.lvl==v?"on":"",()=>{S.lvl=+v;save();home()});seg.append(b)});
+  const tiles=h("div","tiles");
+  MODES.forEach(m=>{const t=btn("","tile",()=>quiz(m[0],m[2]));t.append(h("span","e",m[1]),h("b",null,m[2]),h("small",null,m[3]));const bst=S.best[m[0]+S.lvl];if(bst!=null)t.append(h("div","bst","Рекорд: "+bst+"/10"));tiles.append(t)});
+  const wk=h("div","week"),names=["Да","Мя","Лх","Пү","Ба","Бя","Ня"];
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();const c=h("div");c.append(names[(d.getDay()+6)%7]);const dot=h("i",S.days[k]?"d":"",S.days[k]?"✓":"");c.append(dot);wk.append(c)}
+  setView(header("Тоо бодоё"),hero,seg,tiles,wk,h("div","foot","Явц зөвхөн энэ утсанд хадгалагдана · Adagio Piano School"));
+}
+
+/* ---------- quiz ---------- */
+function quiz(mode,title){
+  let n=0,score=0,cur,locked=false;const T=10;
+  function next(){
+    if(n>=T)return done();
+    cur=G[mode](S.lvl);locked=false;
+    const bar=h("div","bar"),fill=h("i");fill.style.width=(n/T*100)+"%";bar.append(fill);
+    const card=h("div","card");card.append(cur.prompt);
+    const fb=h("div","fb"),o=h("div","opts");
+    const os=cur.three?cur.opts:cur.opts;
+    if(cur.three)o.style.gridTemplateColumns="1fr 1fr 1fr";
+    os.forEach(v=>{const b=btn(String(v),"opt",()=>ans(v,b));if(cur.three){b.style.background=["#3d8bff","#ff8a3d","#7c5cff"][os.indexOf(v)]}o.append(b)});
+    function ans(v,b){if(locked)return;locked=true;
+      const all=[...o.children];
+      if(String(v)===String(cur.ans)){score++;b.classList.add("ok");fb.textContent=pick(["Гайхалтай! 🎉","Зөв! ⭐","Яг зөв! 👏","Мундаг! 💪"]);good();
+        n++;setTimeout(next,850)}
+      else{b.classList.add("no");all.find(x=>x.textContent===String(cur.ans)).classList.add("ok");bad();
+        const ex=h("div","expl");ex.append(h("div",null,"Алдсан ч зүгээр! Хамт харья 👀"),cur.expl,btn("Ойлголоо ➜","btn",()=>{n++;next()}));
+        fb.replaceChildren();fb.after(ex);ex.scrollIntoView({behavior:"smooth",block:"nearest"})}
+    }
+    setView(header(title,true),h("div","q","Асуулт "+(n+1)+" / "+T),bar,card,o,fb);
+  }
+  function done(){
+    mark(T);const st=score>=9?3:score>=6?2:1;S.stars+=st;const k=mode+S.lvl;S.best[k]=Math.max(S.best[k]||0,score);save();
+    if(st>=2)confetti();good();
+    const c=h("div","card");c.append(h("div","big","Дууслаа! "+score+" / "+T+" зөв"),h("div","stars","⭐".repeat(st)+"☆".repeat(3-st)),h("div","q","+"+st+" од!"),
+      h("div",null,score>=9?"Шилдэг! Чи жинхэнэ математикч шүү 🏆":score>=6?"Сайн байна! Дахиад оролдвол 3 од авна.":"Бага багаар сурна. Алдсан асуултаа дахин бодоод үз!"),
+      btn("Дахин","btn",()=>quiz(mode,title)),btn("Нүүр","btn alt",home));
+    setView(header(title,true),c)}
+  next();
+}
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+home();
+</script></body></html>
